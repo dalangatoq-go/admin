@@ -31,10 +31,50 @@
     return { d: d, p: p, n: d - p, abj: d ? +((d - p) / d * 100).toFixed(1) : 0 };
   };
 
-  function toast(m) {
+  /* ===== TOAST: kartu notifikasi bermaskot Jumantik (hijau = berhasil, merah = gagal, kuning = perhatian, indigo = info) ===== */
+  const SVG_INFO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>';
+  const TOAST = {
+    ok: { judul: 'Berhasil', mas: 'mas-senang-av.webp', ms: 3200 },
+    err: { judul: 'Ups, ada kendala', mas: 'mas-bingung-av.webp', ms: 5000 },
+    warn: { judul: 'Perhatian', mas: 'mas-bingung-av.webp', ms: 4200 },
+    info: { judul: 'Info', ms: 3200 }
+  };
+  // Bila tipe tidak diberikan, tebak dari kalimatnya (kata gagal/tidak -> perhatian, kata kerja selesai -> berhasil).
+  function tebakTipe(m) {
+    const t = String(m || '');
+    if (/tidak (dapat|bisa|terkirim|ada data)|gagal|kesalahan|berakhir|salah|ditolak|kedaluwarsa/i.test(t)) return 'warn';
+    if (/^Data diperbarui/i.test(t)) return 'info';
+    if (/disimpan|dihapus|diganti|ditambahkan|didaftarkan|diaktifkan|dinonaktifkan|dimatikan|diunduh|diperbarui|dibaca|diselesaikan|ditandai|terkirim/i.test(t)) return 'ok';
+    return 'info';
+  }
+  let tsMuncul = 0, tsLepas = 0, tsCur = null;
+  function tsGambar(t, c, animasi) {
+    const T = TOAST[c.tipe], sisa = Math.max(300, c.sampai - Date.now());
+    t.className = 'ts-' + c.tipe + (animasi ? '' : ' nt');
+    t.innerHTML = '<span class="tsf">' + (T.mas ? '<img src="' + IMG(T.mas) + '" alt="" width="44" height="44" draggable="false">' : SVG_INFO) + '</span>' +
+      '<span class="tst"><b>' + T.judul + '</b>' + esc(c.m) + '</span><i class="tsb" style="animation-duration:' + sisa + 'ms"></i>';
+    t.style.display = 'flex';
+    void t.offsetWidth; t.classList.add('on');
+    t.onclick = tsTutup;
+  }
+  function tsTutup() {
+    clearTimeout(tsMuncul); clearTimeout(tsLepas); tsCur = null;
     const t = $('#ts'); if (!t) return;
-    t.textContent = m; t.style.display = 'block';
-    clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = 'none'; }, 2600);
+    t.classList.remove('on'); t.classList.add('out');
+    tsLepas = setTimeout(function () { t.style.display = 'none'; t.classList.remove('out'); }, 230);
+  }
+  // Tampilan ulang bila halaman digambar ulang (draw/shell) saat toast masih aktif.
+  function tsPulih() {
+    const t = $('#ts'); if (!t || !tsCur || tsCur.sampai - Date.now() < 500) return;
+    tsGambar(t, tsCur, false);
+  }
+  function toast(m, tipe) {
+    const t = $('#ts'); if (!t) return;
+    tipe = TOAST[tipe] ? tipe : tebakTipe(m);
+    clearTimeout(tsMuncul); clearTimeout(tsLepas); t.classList.remove('out');
+    tsCur = { m: m, tipe: tipe, sampai: Date.now() + TOAST[tipe].ms };
+    tsGambar(t, tsCur, true);
+    tsMuncul = setTimeout(tsTutup, TOAST[tipe].ms);
   }
   /* Elemen non-tombol yang punya data-act (kartu menu, baris, kepala kolom) dibuat bisa difokus & dioperasikan keyboard/pembaca layar. */
   const NAMA_KOLOM = { rwTgl: 'Tanggal laporan', lapTgl: 'Tanggal laporan', rwRw: 'Filter RW', lapRw: 'Filter RW', lapKo: 'Filter koordinator', koorF: 'Filter status koordinator', notifF: 'Filter notifikasi', fotoFile: 'Pilih foto profil', font: 'Ukuran huruf', pmHari: 'Periode', pmF: 'Filter temuan', rekapPer: 'Periode rekap', kegF: 'Filter status kegiatan' };
@@ -59,15 +99,21 @@
     });
   }
   let fokusAsal = null;
+  // Dialog konfirmasi (hapus/keluar) dimaskoti Jumantik yang bingung; ajakan mengaktifkan notifikasi oleh Jumantik yang ceria.
+  const MAS_MODAL = [[/^(Hapus|Keluar|Nonaktifkan|Batalkan)/i, 'mas-bingung.webp'], [/^Aktifkan notifikasi/i, 'mas-senang.webp']];
   function modal(h) {
     fokusAsal = document.activeElement;
     const mb = $('#mb'); mb.innerHTML = h; $('#mo').classList.add('on');
     const jd = mb.querySelector('h3'); if (jd) { jd.id = 'mt'; mb.setAttribute('aria-labelledby', 'mt'); } else mb.removeAttribute('aria-labelledby');
+    const mm = $('#mm'), mk = jd ? MAS_MODAL.filter(function (x) { return x[0].test(jd.textContent); })[0] : null;
+    if (mm) { if (mk) { mm.src = IMG(mk[1]); mm.className = 'on'; } else mm.className = ''; }
+    mb.classList.toggle('mk', !!mk);
     aksesibel(mb);
     try { mb.focus({ preventScroll: true }); } catch (e) { /* abaikan */ }
   }
   function closeM() {
     $('#mo').classList.remove('on');
+    const mm = $('#mm'); if (mm) mm.className = '';
     const f = fokusAsal; fokusAsal = null;
     if (f && f.focus && document.contains(f)) { try { f.focus({ preventScroll: true }); } catch (e) { /* abaikan */ } }
   }
@@ -197,8 +243,8 @@
 
   function shell(inner) {
     const l = S.page === 'login';
-    $('#app').innerHTML = '<div class="v' + (l ? ' lgv' : '') + '" id="vw">' + inner + '</div>' + (l ? '' : navHtml()) + '<div id="mo"><div id="mb" role="dialog" aria-modal="true" tabindex="-1"></div></div><div id="ts" role="status" aria-live="polite"></div>';
-    aksesibel();
+    $('#app').innerHTML = '<div class="v' + (l ? ' lgv' : '') + '" id="vw">' + inner + '</div>' + (l ? '' : navHtml()) + '<div id="mo"><img id="mm" alt="" width="150" height="115" draggable="false"><div id="mb" role="dialog" aria-modal="true" tabindex="-1"></div></div><div id="ts" role="status" aria-live="polite"></div>';
+    aksesibel(); tsPulih();
   }
   function setView(html) {
     const v = $('#vw'); if (!v) return;
@@ -244,7 +290,7 @@
         setView(p.view());
       }
       simpanPosisi(); refreshBadges(); toast('Data diperbarui');
-    } catch (e) { if (my === seq) toast(errMsg(e)); }
+    } catch (e) { if (my === seq) toast(errMsg(e), 'err'); }
   }
   function pasangTarik() {
     let y0 = null, x0 = 0, jarak = 0, ind = null, sibuk = false;
@@ -503,7 +549,7 @@
   async function reloadKoor() {
     const lk = $('#lk'); if (lk) lk.innerHTML = window.Loader.html('Memuat', { mini: true });
     try { D = await api.get('/koordinator', { q: S.q, status: S.f }); const e = $('#lk'); if (e) e.innerHTML = koorList(D); }
-    catch (e) { toast(errMsg(e)); }
+    catch (e) { toast(errMsg(e), 'err'); }
   }
   const koorFind = function (id) { return (Array.isArray(D) ? D : []).find(function (k) { return String(k.id) === String(id); }); };
 
@@ -602,7 +648,7 @@
     try {
       D.lap = await api.get('/laporan', lapQuery());
       const a = $('#sm'), b = $('#pt'); if (a) a.innerHTML = lapSummary(); if (b) b.innerHTML = lapTable();
-    } catch (e) { toast(errMsg(e)); }
+    } catch (e) { toast(errMsg(e), 'err'); }
   }
   const lapItem = function (kid) { return ((D && D.lap && D.lap.items) || []).find(function (i) { return String(i.kader_id) === String(kid); }); };
   const lapCSVHead = ['No', 'Nama', 'RW'].concat(TAT.reduce(function (a, t) { return a.concat([t + ' Dikunjungi', t + ' Ada Jentik']); }, []), ['Total Diperiksa', 'Jentik (+)', 'Jentik (-)', 'ABJ %']);
@@ -921,7 +967,7 @@
           '</p><label>Kader binaan</label>' +
           ((k.kader || []).map(function (x) { return '<div class="row">' + avatar(x.foto_url, x.nama) + '<div>' + esc(x.nama) + '<small>RW ' + esc(x.rw) + '</small></div></div>'; }).join('') || empty('Belum ada kader')) +
           '<button class="btn o" style="width:100%;margin-top:10px" data-act="closeM">Tutup</button>');
-      } catch (e) { toast(errMsg(e)); }
+      } catch (e) { toast(errMsg(e), 'err'); }
     },
     fKoor: function (d) {
       const id = d && d.id, k = id ? (koorFind(id) || {}) : { nik: '', rw_dari: 1, rw_sampai: 1, status: 'Menunggu Aktivasi' };
@@ -1018,7 +1064,7 @@
       const k = kgFind(d.id); if (!k) return;
       busy(btn, 1);
       try { await api.patch('/kegiatan/' + encodeURIComponent(d.id), { aktif: !k.aktif }); closeM(); toast(k.aktif ? 'Kegiatan dinonaktifkan' : 'Kegiatan diaktifkan'); draw(); }
-      catch (e) { toast(errMsg(e)); busy(btn, 0); }
+      catch (e) { toast(errMsg(e), 'err'); busy(btn, 0); }
     },
     xKeg: function (d) {
       const k = kgFind(d.id) || {};
@@ -1086,7 +1132,7 @@
     async bacaSemua(d, btn) {
       busy(btn, 1);
       try { await api.post('/notifikasi/baca-semua'); toast('Semua notifikasi dibaca'); draw(); }
-      catch (e) { toast(errMsg(e)); busy(btn, 0); }
+      catch (e) { toast(errMsg(e), 'err'); busy(btn, 0); }
     },
 
     /* Rekap */
@@ -1108,7 +1154,7 @@
           const cm = $('#cm'); if (cm) cm.innerHTML = chatMsgs(D.pesan);
           i.value = ''; scrollChat();
         }
-      } catch (e) { toast(errMsg(e)); }
+      } catch (e) { toast(errMsg(e), 'err'); }
       i.disabled = false; i.focus();
     },
 
@@ -1199,18 +1245,18 @@
     /* Notifikasi perangkat (push) */
     async pushOn(d, btn) {
       busy(btn, 1);
-      try { await window.UmPush.enable(); toast('Notifikasi diaktifkan'); } catch (e) { toast(errMsg(e)); }
+      try { await window.UmPush.enable(); toast('Notifikasi diaktifkan'); } catch (e) { toast(errMsg(e), 'err'); }
       paintPush();
     },
     async pushOff(d, btn) {
       busy(btn, 1);
-      try { await window.UmPush.disable(); toast('Notifikasi dimatikan di perangkat ini'); } catch (e) { toast(errMsg(e)); }
+      try { await window.UmPush.disable(); toast('Notifikasi dimatikan di perangkat ini'); } catch (e) { toast(errMsg(e), 'err'); }
       paintPush();
     },
     async pushUji(d, btn) {
       busy(btn, 1);
       try { const r = await window.UmPush.uji(); toast(r && r.terkirim ? 'Uji terkirim, periksa bilah notifikasi' : 'Uji tidak terkirim. Coba aktifkan ulang.'); }
-      catch (e) { toast(errMsg(e)); }
+      catch (e) { toast(errMsg(e), 'err'); }
       busy(btn, 0);
     },
     izinNanti: function () { izinCatat(); closeM(); },
@@ -1287,7 +1333,7 @@
     async toggle(el) {
       const want = el.checked, body = {}; body[el.dataset.key] = want; el.disabled = true;
       try { pakaiPengaturan(await api.patch('/pengaturan', body)); toast('Pengaturan disimpan'); }
-      catch (e) { el.checked = !want; toast(errMsg(e)); }
+      catch (e) { el.checked = !want; toast(errMsg(e), 'err'); }
       el.disabled = false;
     }
   };
@@ -1361,6 +1407,6 @@
     }
     if (S.user && tujuan && TUJUAN[tujuan]) bukaTumpuk(tujuan); else draw();
     bersihUrl();
-    if (bootErr) toast(bootErr);
+    if (bootErr) toast(bootErr, 'err');
   })();
 })();

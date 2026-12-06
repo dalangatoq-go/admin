@@ -82,6 +82,7 @@
   function toast(msg, actionLabel, action, sticky) {
     if (tt) tt.remove(); clearTimeout(tTimer);
     tt = el('div', 'pwa-tt'); tt.setAttribute('role', 'status');
+    const mas = el('img'); mas.src = 'assets/img/mas-senang-av.webp'; mas.alt = ''; mas.width = 44; mas.height = 44; tt.appendChild(mas);
     tt.appendChild(el('span', '', msg));
     if (actionLabel) { const b = el('button', '', actionLabel); b.type = 'button'; b.addEventListener('click', function () { action(); }); tt.appendChild(b); }
     d.body.appendChild(tt);
