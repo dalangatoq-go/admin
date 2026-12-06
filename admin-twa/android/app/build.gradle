@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+def twaHost = project.property('TWA_HOST').toString()
+def hasKeystore = System.getenv('KEYSTORE_PATH') != null && new File(System.getenv('KEYSTORE_PATH')).exists()
+
+android {
+    namespace 'app.vercel.juamntik_admin_twa.twa'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'app.vercel.juamntik_admin_twa.twa'
+        minSdk 24
+        targetSdk 36
+        versionCode project.property('VERSION_CODE').toInteger()
+        versionName project.property('VERSION_NAME')
+
+        resValue 'string', 'hostName', twaHost
+        resValue 'string', 'defaultUrl', "https://${twaHost}/?source=twa"
+        resValue 'string', 'webManifestUrl', "https://${twaHost}/manifest.webmanifest"
+        resValue 'string', 'assetStatements',
+            '[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "web", "site": "https://' + twaHost + '"}}]'
+    }
+
+    signingConfigs {
+        release {
+            if (hasKeystore) {
+                storeFile file(System.getenv('KEYSTORE_PATH'))
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasKeystore) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#4F46E5</color>
+    <color name="colorPrimaryDark">#4338CA</color>
+    <color name="navigationBar">#4F46E5</color>
+    <color name="backgroundColor">#4F46E5</color>
+    <color name="iconBackground">#5A44EA</color>
+</resources>
