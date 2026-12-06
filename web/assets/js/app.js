@@ -455,13 +455,17 @@
   }
   // Foto dipotong persegi & diperkecil di perangkat (maks 400 px, JPEG) sebelum diunggah.
   async function kecilkanFoto(file) {
-    let bmp;
-    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-    catch (e) {
+    let bmp = null;
+    // Coba beberapa cara decode: foto kamera 50-200 MP bisa gagal bila dibuka penuh, jadi ada percobaan yang langsung diperkecil.
+    const opsi = [{ imageOrientation: 'from-image' }, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'medium' }, { resizeWidth: 1600 }, {}];
+    for (let k = 0; k < opsi.length && !bmp; k++) {
+      try { bmp = await createImageBitmap(file, opsi[k]); } catch (e) { bmp = null; }
+    }
+    if (!bmp) {
       bmp = await new Promise(function (ok, no) {
         const im = new Image(), u = URL.createObjectURL(file);
         im.onload = function () { URL.revokeObjectURL(u); ok(im); };
-        im.onerror = function () { URL.revokeObjectURL(u); no(new Error('Gambar tidak dapat dibaca.')); };
+        im.onerror = function () { URL.revokeObjectURL(u); no(new Error('Foto tidak dapat dibuka (format tidak didukung atau terlalu besar). Pilih foto JPG/PNG lain atau ambil ulang dengan kamera.')); };
         im.src = u;
       });
     }
@@ -470,11 +474,11 @@
     const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, sisi, sisi);
     cx.drawImage(bmp, sx, sy, m, m, 0, 0, sisi, sisi);
     const blob = await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.85); });
-    if (!blob) throw new Error('Gambar tidak dapat diproses.');
+    if (!blob) throw new Error('Foto tidak dapat diproses. Coba foto lain.');
     return await new Promise(function (ok, no) {
       const r = new FileReader();
       r.onload = function () { ok(String(r.result).split(',')[1]); };
-      r.onerror = function () { no(new Error('Gambar tidak dapat dibaca.')); };
+      r.onerror = function () { no(new Error('Foto tidak dapat diproses. Coba pilih ulang.')); };
       r.readAsDataURL(blob);
     });
   }
@@ -1306,17 +1310,28 @@
     koorF: function (el) { S.f = el.value; reloadKoor(); },
     notifF: function (el) { S.f = el.value; const e = $('#nl'); if (e) e.innerHTML = notifList(D); },
     async fotoFile(el) {
-      const f = el.files && el.files[0]; el.value = '';
+      const f = el.files && el.files[0];
       if (!f) return;
       fe('');
-      if (!/^image\//.test(f.type)) return fe('File harus berupa gambar.');
-      if (f.size > 15 * 1024 * 1024) return fe('Ukuran file terlalu besar (maksimal 15 MB).');
+      // Android/WebView sering memberi tipe kosong (HEIC, penyedia berkas pihak ketiga): periksa juga ekstensi.
+      const gambar = /^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name || ''));
+      if (!gambar) { el.value = ''; return fe('File harus berupa gambar.'); }
+      if (f.size > 15 * 1024 * 1024) { el.value = ''; return fe('Ukuran file terlalu besar (maksimal 15 MB).'); }
       toast('Mengunggah foto…');
       try {
-        const b64 = await kecilkanFoto(f);
-        S.user = Object.assign({}, S.user, await api.post('/me/foto', { data: b64 }));
+        // Salin isi berkas ke memori SEBELUM input dikosongkan: berkas kamera/galeri di Android bisa hilang (NotReadableError).
+        let src;
+        try { src = new Blob([await f.arrayBuffer()], { type: f.type || 'image/jpeg' }); }
+        catch (e) { throw new Error('Foto tidak dapat dibaca. Pilih ulang foto dari galeri.'); }
+        el.value = '';
+        const b64 = await kecilkanFoto(src);
+        const kirim = function () { return api.post('/me/foto', { data: b64 }, { timeout: 60000 }); };
+        let hasil;
+        try { hasil = await kirim(); }
+        catch (e) { if (e && e.status === 0) hasil = await kirim(); else throw e; }   // gangguan sinyal sesaat: coba sekali lagi
+        S.user = Object.assign({}, S.user, hasil);
         simpanPosisi(); toast('Foto profil diperbarui'); draw();
-      } catch (e) { fe(errMsg(e)); }
+      } catch (e) { el.value = ''; fe(errMsg(e)); toast(errMsg(e), 'err'); }
     },
     kegF: function (el) { S.f = el.value; const e = $('#lg'); if (e) e.innerHTML = kgList(D); },
     kegTingkat: function (el) { const a = $('#ga'); if (a) a.hidden = el.value !== 'alarm'; },

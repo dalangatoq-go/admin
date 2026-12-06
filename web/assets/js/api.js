@@ -50,7 +50,7 @@
     if (token && !TANPA_TOKEN[path]) headers.Authorization = 'Bearer ' + token;
 
     const ctl = new AbortController();
-    const timer = setTimeout(function () { ctl.abort(); }, cfg.TIMEOUT_MS);
+    const timer = setTimeout(function () { ctl.abort(); }, opts.timeout || cfg.TIMEOUT_MS);
     let res;
     try {
       res = await fetch(url, {
@@ -111,7 +111,7 @@
     setToken: setToken,
     hasToken: function () { return !!token; },
     get: function (p, query) { return request('GET', p, { query: query }); },
-    post: function (p, body) { return request('POST', p, { body: body === undefined ? {} : body }); },
+    post: function (p, body, o) { return request('POST', p, Object.assign({ body: body === undefined ? {} : body }, o || {})); },
     patch: function (p, body) { return request('PATCH', p, { body: body }); },
     del: function (p) { return request('DELETE', p); }
   };
