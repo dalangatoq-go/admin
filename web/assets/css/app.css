@@ -62,8 +62,8 @@ input,textarea{user-select:text;-webkit-user-select:text;font-size:16px!importan
 @media(prefers-reduced-motion:reduce){.ld-orbit{animation-duration:7s}.ld-wing{animation-duration:.5s}.ld-bob{animation-duration:1.2s}}
 
 /* ===== Halaman login ===== */
-.v.lgv{display:flex;flex-direction:column;padding-bottom:0;background:#f6f5ff}
-.lg0{flex:1 0 auto;display:flex;flex-direction:column;background:#f6f5ff;color:#1e1b4b}
+.v.lgv{display:flex;flex-direction:column;padding-bottom:0;background:#f6f5ff;overflow:hidden;overscroll-behavior:none;container-type:size}.v.lgv>*{zoom:1}
+.lg0{flex:1 1 0;min-height:0;display:flex;flex-direction:column;background:#f6f5ff;color:#1e1b4b}
 .lg-hero{flex:none;background:linear-gradient(165deg,#4338ca,#6d4af0 70%,#5b3fe0);color:#fff;text-align:center;padding:calc(env(safe-area-inset-top) + 24px) 24px 76px}
 .lg-logo{display:block;height:80px;width:auto;margin:0 auto 12px}
 .lg-hero h1{font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.2px;text-wrap:balance}
@@ -96,9 +96,9 @@ input,textarea{user-select:text;-webkit-user-select:text;font-size:16px!importan
 .lg-btn[disabled]{opacity:.75;cursor:default;transform:none}
 .lg-btn.is-busy:before{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid #fff5;border-top-color:#fff;animation:lg-spin .7s linear infinite}
 @keyframes lg-spin{to{transform:rotate(360deg)}}
-.lg-art{flex:none;margin-top:auto;padding-top:20px;width:100%}
-.lg-art div{overflow:hidden;aspect-ratio:480/146;-webkit-mask-image:linear-gradient(180deg,transparent,#000 16%);mask-image:linear-gradient(180deg,transparent,#000 16%)}
-.lg-art img{display:block;width:100%;margin-top:-3%}
+.lg-art{position:relative;flex:0 1 calc(min(100vw,520px)*.3042 + 20px);min-height:0;margin-top:auto;width:100%}
+.lg-art div{position:absolute;left:0;right:0;bottom:0;top:20px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 16%);mask-image:linear-gradient(180deg,transparent,#000 16%)}
+.lg-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
 .lg-ft{flex:none;position:relative;z-index:1;margin-top:-18px;background:linear-gradient(180deg,#5b43e6,#4338ca);color:#e0e0ff;text-align:center;font-size:12px;line-height:1.3;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);border-radius:24px 24px 0 0}
 @media(max-height:720px){.lg-hero{padding-top:calc(env(safe-area-inset-top) + 16px);padding-bottom:68px}.lg-logo{height:60px;margin-bottom:8px}.lg-hero h1{font-size:20px}.lg-av{display:none}.lg-card{padding:16px 18px 18px}.lg-f{margin-top:12px}}
 @media(max-width:360px){.lg-hero h1{font-size:19px}.lg-card{margin-left:12px;margin-right:12px;padding-left:16px;padding-right:16px}}
@@ -207,3 +207,37 @@ small{font-size:12px}.row small{font-size:12.5px}
 #mo.on~#ts{bottom:auto;top:calc(env(safe-area-inset-top) + 14px)}
 #mo.on~#ts.on{animation-name:tsInTop}
 @keyframes tsInTop{from{opacity:0;transform:translate(-50%,-28px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+/* ===== Login tanpa scroll: seluruh isi dipadatkan bertahap mengikuti tinggi layar (atau area di atas keyboard) ===== */
+@container (max-height:660px){
+  .lg-hero{padding:calc(env(safe-area-inset-top) + 12px) 20px 56px}
+  .lg-logo{height:50px;margin-bottom:6px}
+  .lg-hero h1{font-size:19px}.lg-hero p{margin-top:2px;font-size:13px}
+  .lg-av{display:none}
+  .lg-card{margin-top:-40px;padding:14px 18px 16px}
+  .lg-head h2{font-size:18px}.lg-head p{font-size:13px}
+  .lg-f{margin-top:10px}.lg-f label{margin-bottom:4px}
+  .lg0 .fld{height:48px}
+  .lg-btn{height:48px;margin-top:14px}
+  .lg-er{margin-top:10px;padding:8px 10px}
+  .lg-ft{padding-top:9px;padding-bottom:calc(env(safe-area-inset-bottom) + 9px)}
+}
+@container (max-height:560px){
+  .lg-hero{padding-bottom:44px}.lg-logo{height:40px;margin-bottom:4px}.lg-hero h1{font-size:17px}.lg-hero p{display:none}
+  .lg-card{margin-top:-30px;padding-top:12px}
+  .lg-head{margin-bottom:0}.lg-head p{display:none}
+  .lg-f{margin-top:8px}
+  .lg0 .fld{height:46px}.lg-btn{height:46px;margin-top:12px}
+}
+@container (max-height:470px){
+  .lg-hero{padding-bottom:36px}.lg-logo{display:none}.lg-hero h1{font-size:16px}
+  .lg-card{margin-top:-24px}
+  .lg-head{display:none}
+  .lg-ft{display:none}
+}
+@container (max-height:380px){
+  .lg-hero{display:none}
+  .lg-card{margin-top:calc(env(safe-area-inset-top) + 8px)}
+  .lg-f{margin-top:6px}
+}
+@media (max-height:300px){.v.lgv{overflow-y:auto}}
