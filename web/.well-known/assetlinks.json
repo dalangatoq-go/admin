@@ -3,9 +3,9 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "app.vercel.juamntik_admin_twa.twa",
+      "package_name": "app.vercel.admin_jumantik2027.twa",
       "sha256_cert_fingerprints": [
-        "40:39:19:E4:43:29:1F:AC:A6:D8:46:0E:F7:FD:49:67:54:A8:15:A7:69:21:1B:CE:28:07:24:8F:88:C7:3C:C2"
+        "FA:B8:6E:46:FA:07:5E:39:F1:A2:C6:54:98:34:07:81:CF:E2:91:97:0A:9A:79:72:8E:EE:AB:78:9E:78:36:A8"
       ]
     }
   }
