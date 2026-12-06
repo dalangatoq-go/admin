@@ -14,6 +14,9 @@
   "theme_color": "#5a44eb",
   "categories": ["health", "productivity"],
   "prefer_related_applications": false,
+  "related_applications": [
+    { "platform": "play", "id": "app.vercel.admin_jumantik2027.twa" }
+  ],
   "icons": [
     { "src": "assets/icons/icon-48.png", "sizes": "48x48", "type": "image/png", "purpose": "any" },
     { "src": "assets/icons/icon-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },

@@ -10,7 +10,7 @@ const SHELL_FILES = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',
   'assets/css/app.css', 'assets/css/pwa.css',
   'assets/js/config.js', 'assets/js/loader.js', 'assets/js/icons.js', 'assets/js/api.js', 'assets/js/app.js', 'assets/js/pwa.js', 'assets/js/push.js', 'assets/js/offline.js',
-  'assets/img/logo.png', 'assets/img/kader.jpg', 'assets/img/av.jpg',
+  'assets/img/logo.png', 'assets/img/latar-login.jpg', 'assets/img/av.jpg',
   'assets/img/mas-senang.webp', 'assets/img/mas-bingung.webp', 'assets/img/mas-senang-av.webp', 'assets/img/mas-bingung-av.webp',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png'
 ];

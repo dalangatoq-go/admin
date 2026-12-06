@@ -10,10 +10,29 @@
   const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let deferred = null, bd = null, shownAuto = false, reloading = false;
 
-  const standalone = function () {
-    return w.matchMedia('(display-mode: standalone)').matches || w.matchMedia('(display-mode: fullscreen)').matches ||
-      navigator.standalone === true || (d.referrer || '').indexOf('android-app://') === 0;
+  /* Dibuka dari aplikasi Android (TWA)? Referrer android-app:// hanya ada pada pemuatan pertama, dan bila verifikasi
+     assetlinks gagal TWA tampil sebagai Custom Tab (display-mode = browser). Maka penanda disimpan di sessionStorage
+     (per tab; sengaja BUKAN localStorage karena localStorage dipakai bersama Chrome biasa). */
+  const KEY_APP = 'um_in_app';
+  const fromApp = function () {
+    let flag = (d.referrer || '').indexOf('android-app://') === 0;
+    try {
+      if (/[?&]source=twa(&|$)/.test(location.search)) flag = true;
+      if (flag) sessionStorage.setItem(KEY_APP, '1'); else flag = sessionStorage.getItem(KEY_APP) === '1';
+    } catch (e) { /* sessionStorage tidak tersedia */ }
+    return flag;
   };
+  fromApp();                                              // catat segera saat skrip dimuat (referrer masih ada)
+  let appTerpasang = false;                               // aplikasi Play Store terpasang (terdeteksi dari Chrome biasa)
+  const standalone = function () {
+    return ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(function (m) { return w.matchMedia('(display-mode: ' + m + ')').matches; }) ||
+      navigator.standalone === true || appTerpasang || fromApp();
+  };
+  if (navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then(function (a) {
+      if (a && a.length) { appTerpasang = true; hide(); }
+    }).catch(function () { /* tidak didukung */ });
+  }
   const load = function () { try { return JSON.parse(localStorage.getItem(KEY)) || { n: 0, t: 0 }; } catch (e) { return { n: 0, t: 0 }; } };
   const save = function (s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* abaikan */ } };
   const dismissed = function () { const s = load(); s.n++; s.t = Date.now(); save(s); };

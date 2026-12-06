@@ -497,7 +497,7 @@
           '<div class="lg-er" id="le" role="alert" aria-live="assertive"></div>' +
           '<button type="button" class="lg-btn" id="lb" data-act="login">Masuk</button>' +
         '</main>' +
-        '<div class="lg-art"><div><img src="' + IMG('kader.jpg') + '" alt=""></div></div>' +
+        '<div class="lg-art"><div><img src="' + IMG('latar-login.jpg') + '" alt=""></div></div>' +
         '<footer class="lg-ft">© 2026 Kelurahan Warakas, Jakarta Utara</footer></div>';
     }
   };
