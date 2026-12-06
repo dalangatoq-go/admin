@@ -19,7 +19,7 @@ backend/    kontrak API & catatan Supabase
 
 ## 1. Deploy PWA (Vercel)
 1. Import repo ini ke Vercel. Tidak perlu build; `vercel.json` sudah mengarahkan output ke `web/`.
-2. Catat domainnya, mis. `juamntik-admin-twa.vercel.app`.
+2. Catat domainnya, mis. `admin-jumantik2027.vercel.app`.
 3. Supabase → Edge Functions → Secrets: isi `ALLOWED_ORIGIN` = `https://<domain-anda>` (default `*` terlalu longgar untuk produksi).
 4. Supabase → Auth → URL Configuration: isi Site URL / Redirect URL dengan domain yang sama.
 
@@ -31,7 +31,7 @@ backend/    kontrak API & catatan Supabase
 - Syarat PWA bisa dipasang: HTTPS, manifest, service worker, ikon 192/512 — semuanya sudah ada. Uji di Chrome → DevTools → Application → Manifest.
 
 ## 3. Build Android (TWA)
-1. Ubah `TWA_HOST` di `android/gradle.properties` ke domain Anda. (Package: `app.vercel.juamntik_admin_twa.twa` — sama dengan paket PWABuilder Anda; jangan diubah bila sudah diunggah ke Play Console.)
+1. Ubah `TWA_HOST` di `android/gradle.properties` ke domain Anda. (Package: `app.vercel.admin_jumantik2027.twa` — sama dengan paket PWABuilder Anda; jangan diubah bila sudah diunggah ke Play Console.)
 2. Keystore: pakai `signing.keystore` (alias `my-key-alias`) dari paket PWABuilder agar kunci & sidik jari tetap sama (sudah tercatat di `assetlinks.json`). Hanya bila mulai dari nol: `./scripts/make-keystore.sh`, lalu salin SHA-256-nya ke `assetlinks.json`. **Jangan commit keystore/sandi ke repo.**
    Bila memakai Play App Signing, tambahkan juga SHA-256 *App signing key* dari Play Console → App integrity ke `assetlinks.json` (array `sha256_cert_fingerprints` boleh berisi lebih dari satu).
 3. GitHub → Settings → Secrets: `KEYSTORE_BASE64` (`base64 -w0 umantik-admin.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
