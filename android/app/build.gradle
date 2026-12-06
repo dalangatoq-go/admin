@@ -6,11 +6,11 @@ def twaHost = project.property('TWA_HOST').toString()
 def hasKeystore = System.getenv('KEYSTORE_PATH') != null && new File(System.getenv('KEYSTORE_PATH')).exists()
 
 android {
-    namespace 'app.vercel.juamntik_admin_twa.twa'
+    namespace 'app.vercel.admin_jumantik2027.twa'
     compileSdk 36
 
     defaultConfig {
-        applicationId 'app.vercel.juamntik_admin_twa.twa'
+        applicationId 'app.vercel.admin_jumantik2027.twa'
         minSdk 24
         targetSdk 36
         versionCode project.property('VERSION_CODE').toInteger()
