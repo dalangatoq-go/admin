@@ -4,7 +4,7 @@
    - JS/CSS/HTML: jaringan dulu (selalu versi terbaru), cache bila offline. Gambar: cache dulu.
    Naikkan VERSION hanya bila daftar SHELL berubah. */
 'use strict';
-const VERSION = 'v1.3.5';
+const VERSION = 'v1.3.6';
 const SHELL = 'um-shell-' + VERSION;
 const SHELL_FILES = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',
