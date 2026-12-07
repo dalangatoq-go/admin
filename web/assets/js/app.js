@@ -808,7 +808,13 @@
     view: function (L) {
       return hd(PG.sosial.title) + '<div class="c">' + (L.length ? L.map(function(p){
         const reports=Number(p.reports||0),status=p.report_status||'Belum ada laporan';
-        return '<article class="c" style="margin:10px 0"><b>'+esc(p.author||'Pengguna')+'</b><small>Wilayah #'+esc(p.team_id)+' · '+esc(tgl(p.created_at))+'</small><p style="white-space:pre-wrap;margin:8px 0">'+esc(p.content||'')+'</p><div class="fl"><span class="pill '+(reports?'wr':'ok')+'">'+reports+' laporan · '+esc(status)+'</span>'+(reports?'<button class="btn o s" data-act="feedModerate" data-id="'+esc(p.report_id)+'" data-status="reviewed">Tandai ditinjau</button><button class="btn r s" data-act="feedModerate" data-id="'+esc(p.report_id)+'" data-status="actioned">Tindak lanjuti</button>':'')+'</div></article>';
+        const items=Array.isArray(p.report_items)?p.report_items:[];
+        const reportHtml=items.length?'<div style="margin-top:8px">'+items.map(function(r){
+          const st=String(r.status||'pending');
+          const reason=[r.reason,r.details].filter(Boolean).join(' · ');
+          return '<div class="fl" style="align-items:flex-start;margin:6px 0;padding:8px;background:var(--bg2,rgba(127,127,127,.08));border-radius:10px"><div style="flex:1;min-width:0"><b>'+esc(r.reason||'Laporan')+'</b>'+(r.details?'<small style="display:block">'+esc(r.details)+'</small>':'')+'<small>Status: '+esc(st)+' · '+esc(tgl(r.created_at))+'</small></div><div class="fl"><button class="btn o s" data-act="feedModerate" data-id="'+esc(r.id)+'" data-status="reviewed" '+(st==='reviewed'?'disabled':'')+'>Tinjau</button><button class="btn r s" data-act="feedModerate" data-id="'+esc(r.id)+'" data-status="actioned" '+(st==='actioned'?'disabled':'')+'>Tindak</button><button class="btn s" data-act="feedModerate" data-id="'+esc(r.id)+'" data-status="dismissed" '+(st==='dismissed'?'disabled':'')+'>Abaikan</button></div></div>';
+        }).join('')+'</div>':(reports?'<small style="display:block;margin-top:6px">Rincian laporan belum tersedia.</small>':'');
+        return '<article class="c" style="margin:10px 0"><b>'+esc(p.author||'Pengguna')+'</b><small>Wilayah #'+esc(p.team_id)+' · '+esc(tgl(p.created_at))+'</small><p style="white-space:pre-wrap;margin:8px 0">'+esc(p.content||'')+'</p><div class="fl"><span class="pill '+(reports?'wr':'ok')+'">'+reports+' laporan · '+esc(status)+'</span><button class="btn r s" data-act="feedDelete" data-id="'+esc(p.id)+'">Hapus postingan</button></div>'+reportHtml+'</article>';
       }).join('') : empty('Belum ada postingan sosial.')) + '</div>';
     }
   };
