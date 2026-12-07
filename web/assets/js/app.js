@@ -200,13 +200,13 @@
       (gr ? '<div class="gr">Selamat Datang,<b data-me="nama">' + esc(S.user ? S.user.nama : '') + '</b>Pantau • Kelola • Tingkatkan</div>' : '') +
       (title ? '<div class="bk"><button data-act="back" aria-label="Kembali">' + ic('back') + '</button>' + esc(title) + '</div>' : '') + '</div>';
   };
-  const TABOF = { home: 'home', koor: 'home', kegiatan: 'home', notif: 'home', rw: 'laporan', pantau: 'laporan', rekap: 'laporan', pesan: 'pesan', chat: 'pesan', kinerja: 'kinerja', bantuan: 'bantuan', profil: 'profil', set: 'profil', tentang: 'profil' };
-  const NAV = [['home', 'Beranda', 'home'], ['rw', 'Laporan', 'bars'], ['pesan', 'Pesan', 'chat'], ['kinerja', 'Kinerja', 'trend'], ['profil', 'Profil', 'user']];
+  const TABOF = { home: 'home', koor: 'home', kegiatan: 'home', notif: 'home', rw: 'laporan', pantau: 'laporan', rekap: 'laporan', pesan: 'pesan', chat: 'pesan', kinerja: 'kinerja', sosial: 'sosial', bantuan: 'bantuan', profil: 'profil', set: 'profil', tentang: 'profil' };
+  const NAV = [['home', 'Beranda', 'home'], ['rw', 'Laporan', 'bars'], ['pesan', 'Pesan', 'chat'], ['sosial', 'Sosial', 'chat'], ['kinerja', 'Kinerja', 'trend'], ['profil', 'Profil', 'user']];
   function navHtml() {
     let on = TABOF[S.page] || 'home';
     if (S.page === 'bantuan' && isAdmin()) on = 'profil';   // Administrator membuka Bantuan dari Profil
     // Tab Kinerja hanya untuk Administrator.
-    const items = NAV.map(function (t) { return t[0] === 'kinerja' && !isAdmin() ? ['bantuan', 'Bantuan', 'help'] : t; });
+    const items = NAV.filter(function (t) { return t[0] !== 'sosial' || isAdmin(); }).map(function (t) { return t[0] === 'kinerja' && !isAdmin() ? ['bantuan', 'Bantuan', 'help'] : t; });
     return '<nav aria-label="Navigasi utama">' + items.map(function (t) {
       const aktif = (TABOF[t[0]] || t[0]) === on, bd = t[0] === 'pesan' && B.pesan;
       return '<button type="button" class="nv' + (aktif ? ' on' : '') + '" data-act="tab" data-p="' + t[0] + '" aria-label="' + t[1] + (bd ? ', ' + B.pesan + ' belum dibaca' : '') + '"' + (aktif ? ' aria-current="page"' : '') + '>' +
@@ -633,10 +633,16 @@
     return '<div>Kader<b>' + K + '</b></div><div style="background:#dcfce7">Laporan Masuk<b>' + M + '</b></div><div style="background:#fee2e2">Belum Masuk<b>' + Math.max(0, K - M) + '</b></div>';
   };
   const lapQuery = function () { return { tanggal: S.tanggal, rw: S.rw, koordinator_id: S.ko, q: S.q }; };
+  const operationalRows = function (o) {
+    const items=(o&&o.items)||[];
+    if(!items.length)return empty('Belum ada laporan operasional lapangan pada tanggal ini');
+    return '<div class="c">'+items.map(function(x){const d=x.data||{};const summary=x.jenis==='pemeriksaan'?(d.nama||'Pemeriksaan rumah')+' · '+(d.alamat||'Alamat tidak tersedia')+' · '+(d.positif?'Positif jentik':'Tidak positif'):JSON.stringify(d);return '<div class="row"><div><b>'+esc(x.kader)+' · RW '+esc(x.rw)+'</b><small>'+esc(x.jenis)+' · RT '+esc(x.rt)+' · '+esc(summary)+'</small></div></div>';}).join('')+'</div>';
+  };
   PG.pantau = {
     title: 'Pusat Pemantauan Data Laporan',
     load: async function () {
-      const r = await Promise.all([api.get('/laporan', lapQuery()), api.get('/koordinator')]);
+      const r = await Promise.all([api.get('/laporan', lapQuery()), api.get('/koordinator'), api.get('/laporan-operasional', { tanggal: S.tanggal })]);
+      r[0].operasional = r[2];
       return { lap: r[0], ko: r[1] };
     },
     view: function (d) {
@@ -645,13 +651,14 @@
       return hd(PG.pantau.title) + '<div class="fl"><input type="date" value="' + esc(S.tanggal) + '" max="' + isoToday() + '" data-ch="lapTgl"><select data-ch="lapRw"><option value="">Semua RW</option>' + rwOpt + '</select>' +
         '<select data-ch="lapKo"><option value="">Semua koordinator</option>' + (d.ko || []).map(function (k) { return '<option value="' + k.id + '" ' + (String(S.ko) === String(k.id) ? 'selected' : '') + '>' + esc(k.nama || ('Belum aktivasi (RW ' + k.rw_dari + '-' + k.rw_sampai + ')')) + '</option>'; }).join('') + '</select>' +
         '<input placeholder="Cari kader" value="' + esc(S.q) + '" data-in="lapQ"></div><div class="sm" id="sm">' + lapSummary() + '</div>' +
-        '<div class="c" style="padding:0"><div class="th"><span>Laporan Pemantauan Jentik</span>' + '<button class="btn s" style="background:#fff;color:#4338ca" data-act="expLap">' + ic('dl', 14) + ' Unduh</button>' + '</div><div id="pt">' + lapTable() + '</div></div>';
+        '<div class="c" style="padding:0"><div class="th"><span>Laporan Pemantauan Jentik</span>' + '<button class="btn s" style="background:#fff;color:#4338ca" data-act="expLap">' + ic('dl', 14) + ' Unduh</button>' + '</div><div id="pt">' + lapTable() + '</div></div>' + '<div class="c" style="padding:0;margin-top:12px"><div class="th"><span>Laporan Operasional Lapangan · ' + esc((d.lap.operasional||{}).total||0) + ' data</span></div><div id="opRows">' + operationalRows(d.lap.operasional) + '</div></div>';
     }
   };
   async function reloadLap() {
     try {
-      D.lap = await api.get('/laporan', lapQuery());
-      const a = $('#sm'), b = $('#pt'); if (a) a.innerHTML = lapSummary(); if (b) b.innerHTML = lapTable();
+      const [lap, operasional] = await Promise.all([api.get('/laporan', lapQuery()), api.get('/laporan-operasional', { tanggal: S.tanggal })]);
+      D.lap = lap; D.lap.operasional = operasional;
+      const a = $('#sm'), b = $('#pt'), op=$('#opRows'); if (a) a.innerHTML = lapSummary(); if (b) b.innerHTML = lapTable(); if(op) op.innerHTML=operationalRows(D.lap.operasional);
     } catch (e) { toast(errMsg(e), 'err'); }
   }
   const lapItem = function (kid) { return ((D && D.lap && D.lap.items) || []).find(function (i) { return String(i.kader_id) === String(kid); }); };
@@ -794,6 +801,18 @@
     }
   };
 
+  /* --- Beranda sosial & moderasi konten --- */
+  PG.sosial = {
+    title: 'Beranda Sosial',
+    load: function () { return api.get('/feed'); },
+    view: function (L) {
+      return hd(PG.sosial.title) + '<div class="c">' + (L.length ? L.map(function(p){
+        const reports=Number(p.reports||0),status=p.report_status||'Belum ada laporan';
+        return '<article class="c" style="margin:10px 0"><b>'+esc(p.author||'Pengguna')+'</b><small>Wilayah #'+esc(p.team_id)+' · '+esc(tgl(p.created_at))+'</small><p style="white-space:pre-wrap;margin:8px 0">'+esc(p.content||'')+'</p><div class="fl"><span class="pill '+(reports?'wr':'ok')+'">'+reports+' laporan · '+esc(status)+'</span>'+(reports?'<button class="btn o s" data-act="feedModerate" data-id="'+esc(p.report_id)+'" data-status="reviewed">Tandai ditinjau</button><button class="btn r s" data-act="feedModerate" data-id="'+esc(p.report_id)+'" data-status="actioned">Tindak lanjuti</button>':'')+'</div></article>';
+      }).join('') : empty('Belum ada postingan sosial.')) + '</div>';
+    }
+  };
+
   /* --- Pesan --- */
   PG.pesan = {
     title: 'Pesan',
@@ -919,6 +938,8 @@
     back: kembali,
     tab: function (d) { tab(d.p); },
     reload: function () { draw(); },
+    async feedModerate(d,el) { el.disabled=true; try { await api.patch('/feed/'+encodeURIComponent(d.id)+'/report',{status:d.status}); toast('Status laporan konten diperbarui'); draw(); } catch(e) { toast(errMsg(e),'err'); } finally { el.disabled=false; } },
+    async feedDelete(d,el) { if(!confirm('Hapus postingan ini beserta komentar dan laporan terkait?')) return; el.disabled=true; try { await api.del('/feed/'+encodeURIComponent(d.id)); toast('Postingan dihapus'); draw(); } catch(e) { toast(errMsg(e),'err'); } finally { el.disabled=false; } },
     togglePw: function (d, btn) {
       const p = $('#pw'); if (!p) return;
       const show = p.type === 'password', n = p.value.length;
