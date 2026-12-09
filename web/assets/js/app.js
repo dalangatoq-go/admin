@@ -200,13 +200,14 @@
       (gr ? '<div class="gr">Selamat Datang,<b data-me="nama">' + esc(S.user ? S.user.nama : '') + '</b>Pantau • Kelola • Tingkatkan</div>' : '') +
       (title ? '<div class="bk"><button data-act="back" aria-label="Kembali">' + ic('back') + '</button>' + esc(title) + '</div>' : '') + '</div>';
   };
-  const TABOF = { home: 'home', koor: 'home', kegiatan: 'home', notif: 'home', rw: 'laporan', pantau: 'laporan', rekap: 'laporan', pesan: 'pesan', chat: 'pesan', kinerja: 'kinerja', sosial: 'sosial', bantuan: 'bantuan', profil: 'profil', set: 'profil', tentang: 'profil' };
-  const NAV = [['home', 'Beranda', 'home'], ['rw', 'Laporan', 'bars'], ['pesan', 'Pesan', 'chat'], ['sosial', 'Sosial', 'chat'], ['kinerja', 'Kinerja', 'trend'], ['profil', 'Profil', 'user']];
+  const TABOF = { home: 'home', koor: 'home', kegiatan: 'home', notif: 'home', sosial: 'home', rw: 'laporan', pantau: 'laporan', rekap: 'laporan', pesan: 'pesan', chat: 'pesan', kinerja: 'kinerja', bantuan: 'bantuan', profil: 'profil', set: 'profil', tentang: 'profil' };
+  /* Moderasi sosial diletakkan sebagai pintasan di Beranda agar tidak menduplikasi tab navigasi. */
+  const NAV = [['home', 'Beranda', 'home'], ['rw', 'Laporan', 'bars'], ['pesan', 'Pesan', 'chat'], ['kinerja', 'Kinerja', 'trend'], ['profil', 'Profil', 'user']];
   function navHtml() {
     let on = TABOF[S.page] || 'home';
     if (S.page === 'bantuan' && isAdmin()) on = 'profil';   // Administrator membuka Bantuan dari Profil
     // Tab Kinerja hanya untuk Administrator.
-    const items = NAV.filter(function (t) { return t[0] !== 'sosial' || isAdmin(); }).map(function (t) { return t[0] === 'kinerja' && !isAdmin() ? ['bantuan', 'Bantuan', 'help'] : t; });
+    const items = NAV.map(function (t) { return t[0] === 'kinerja' && !isAdmin() ? ['bantuan', 'Bantuan', 'help'] : t; });
     return '<nav aria-label="Navigasi utama">' + items.map(function (t) {
       const aktif = (TABOF[t[0]] || t[0]) === on, bd = t[0] === 'pesan' && B.pesan;
       return '<button type="button" class="nv' + (aktif ? ' on' : '') + '" data-act="tab" data-p="' + t[0] + '" aria-label="' + t[1] + (bd ? ', ' + B.pesan + ' belum dibaca' : '') + '"' + (aktif ? ' aria-current="page"' : '') + '>' +
@@ -513,7 +514,8 @@
   const MENU = [
     ['koor', 'Daftar Koordinator Wilayah', 'Kelola data koordinator dan wilayah', 1],
     ['kegiatan', 'Jadwal Kegiatan & Alarm', 'Atur pengingat kegiatan untuk kader', 9],
-    ['notif', 'Notifikasi & Informasi', 'Peringatan sistem dan pemberitahuan', 5]
+    ['notif', 'Notifikasi & Informasi', 'Peringatan sistem dan pemberitahuan', 5],
+    ['sosial', 'Moderasi Sosial', 'Tinjau laporan dan kelola konten komunitas', 4, 'admin']
   ];
   PG.home = {
     title: 'Beranda',
@@ -522,7 +524,7 @@
       const un = d.notifikasi_belum_dibaca || 0;
       return hd('', 1) +
         '<div class="c st"><div data-act="go" data-p="pantau" aria-label="Total kader, buka pemantauan laporan">Total Kader<b>' + (d.total_kader || 0) + '</b><small>Orang</small></div><div data-act="tab" data-p="rw" aria-label="Total RW, buka laporan per RW">Total RW<b>' + (d.total_rw || 0) + '</b><small style="color:#16a34a">RW</small></div><div data-act="go" data-p="pantau" aria-label="Laporan hari ini, buka pemantauan laporan">Laporan Hari Ini<b>' + (d.laporan_hari_ini || 0) + '</b><small>Data</small></div></div>' +
-        '<div class="g2">' + MENU.map(function (m) {
+        '<div class="g2">' + MENU.filter(function (m) { return !m[4] || (m[4] === 'admin' && isAdmin()); }).map(function (m) {
           return '<div class="mc" data-act="go" data-p="' + m[0] + '"><img src="' + IMG('m' + m[3] + '.jpg') + '" alt=""><div><b>' + m[1] + '</b>' + m[2] + '</div><i>' + ic('chev', 12) + '</i>' +
             (m[0] === 'notif' && un ? '<span class="bd" style="left:30px;top:6px">' + un + '</span>' : '') + '</div>';
         }).join('') + '</div>' +
