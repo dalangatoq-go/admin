@@ -72,3 +72,12 @@ Naikkan `VERSION_CODE` di `gradle.properties` untuk setiap rilis Play Store.
 - Nomor versi diselaraskan: `config.js`, `sw.js`, layar Tentang (sebelumnya zip 1.3.3 tetapi aplikasi masih menampilkan 1.3.2).
 - Ditambahkan `.gitignore` di akar repo agar keystore (`*.jks`, `*.keystore`) tidak ikut ter-commit.
 
+
+### v1.3.7 — data lapangan terstruktur
+- **Laporan Pemantauan**: laporan lapangan dikelompokkan per RW dengan ringkasan (rumah diperiksa, positif jentik, ABJ, demam, kader melapor). Tiap rumah bisa dibuka: wadah diperiksa, tempat jentik ditemukan, tindakan, penerapan 3M, catatan, jumlah foto, durasi, dan tautan lokasi. Kendala dan dugaan kasus tampil sebagai teks, tidak lagi JSON mentah.
+- **Beranda**: banner status mengikuti data server (normal / perlu perhatian / darurat, jumlah peringatan aktif, RW terpantau). Sebelumnya selalu bertuliskan "Sistem Berjalan Normal".
+- Backend: `adm_laporan_terpadu` menambah kunci rincian pemeriksaan (lihat `backend/adm_laporan_terpadu_detail.sql`).
+
+### v1.3.8 — Beranda komunitas (feed lintas role)
+- Beranda kini memuat feed yang sama dengan kader dan koordinator: admin dapat memposting (teks + hingga 4 foto), menyukai, berkomentar, dan menghapus postingan atau komentar. Postingan admin terlihat semua role dan memicu notifikasi push ke seluruh kader & koordinator (ada konfirmasi sebelum kirim).
+- Backend: Edge Function `admin-extra` v6 (POST/GET `/v1/feed`, `/v1/feed/:id/reaction`, `/v1/feed/:id/comments`, DELETE `/v1/feed/comments/:id`; foto lewat signed URL) dan RPC `adm_feed_list` (menambah `reaksi`, `komentar`, `liked`, `author_role`, `author_foto`). Menu Moderasi Sosial tetap untuk menindak laporan.
