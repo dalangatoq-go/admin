@@ -38,7 +38,9 @@
   /* Satu kali permintaan HTTP, tanpa logika sesi. */
   async function send(method, path, opts) {
     opts = opts || {};
-    const url = new URL(/^https?:\/\//.test(path) ? path : cfg.API_BASE.replace(/\/$/, '') + path, w.location.href);
+    const extra = path === '/feed' || path.indexOf('/feed/') === 0 || path === '/laporan-operasional';
+    const base = extra ? (cfg.ADMIN_EXTRA_BASE || cfg.API_BASE) : cfg.API_BASE;
+    const url = new URL(/^https?:\/\//.test(path) ? path : base.replace(/\/$/, '') + path, w.location.href);
     if (opts.query) {
       Object.keys(opts.query).forEach(function (k) {
         const v = opts.query[k];

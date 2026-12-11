@@ -2,16 +2,20 @@
 // verify_jwt = false: autentikasi & peran diperiksa di sini. Hanya Administrator.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+// ALLOWED_ORIGIN: satu atau beberapa alamat PWA dipisah koma, mis. "https://admin.example.com".
+// Bila kosong, jatuh ke "*" (hanya untuk pengembangan) dan dicatat peringatan di log.
+const ORIGINS = (Deno.env.get("ALLOWED_ORIGIN") ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+if (!ORIGINS.length) console.warn("ALLOWED_ORIGIN belum diisi: CORS terbuka untuk semua asal. Wajib diisi di produksi.");
+const corsOrigin = (o: string | null) => !ORIGINS.length ? "*" : ORIGINS.includes(o ?? "") ? (o as string) : ORIGINS[0];
 const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 });
 const CORS: Record<string, string> = {
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST,PATCH,OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
+  "X-Content-Type-Options": "nosniff",
 };
 const send = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), {
@@ -20,7 +24,7 @@ const send = (status: number, body?: unknown) =>
   });
 const fail = (status: number, message: string) => send(status, { message });
 
-Deno.serve(async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return send(204);
   try {
     const token = /^Bearer\s+(.+)$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
@@ -73,4 +77,10 @@ Deno.serve(async (req: Request) => {
     console.error(e);
     return fail(500, "Terjadi kesalahan pada server.");
   }
+}
+
+Deno.serve(async (req: Request) => {
+  const res = await handle(req);
+  res.headers.set("Access-Control-Allow-Origin", corsOrigin(req.headers.get("Origin")));
+  return res;
 });

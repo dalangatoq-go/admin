@@ -241,3 +241,27 @@ small{font-size:12px}.row small{font-size:12.5px}
   .lg-f{margin-top:6px}
 }
 @media (max-height:300px){.v.lgv{overflow-y:auto}}
+
+/* v1.3.7 laporan lapangan terstruktur */
+.opg{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;padding-bottom:4px;border-bottom:2px solid #e0e7ff}.opg small{color:#6b7280}
+.op{border:1px solid #e5e7f6;border-radius:12px;margin:6px 0;background:#fff}.op>summary{display:flex;gap:8px;align-items:center;padding:10px;cursor:pointer;list-style:none;min-height:44px}.op>summary::-webkit-details-marker{display:none}.op>summary>div{flex:1;min-width:0}.op small{display:block;color:#6b7280}
+.opd{padding:4px 12px 10px;border-top:1px dashed #e5e7f6}.od{display:flex;gap:10px;padding:5px 0;font-size:13px}.od span{flex:0 0 38%;color:#6b7280}.od b{flex:1;font-weight:600;word-break:break-word}
+
+/* v1.3.8 beranda komunitas */
+#fx{width:100%;border:1px solid #d9dcf5;border-radius:12px;padding:10px;font:inherit;resize:vertical;min-height:84px}
+.fxp{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.fxt{position:relative;width:64px;height:64px}.fxt img{width:100%;height:100%;object-fit:cover;border-radius:10px}.fxt button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-size:16px;line-height:1}
+.fp{background:#fff;border-radius:18px;box-shadow:0 4px 16px #4f46e522;margin:12px 14px;padding:12px;position:relative;z-index:2}.fph{display:flex;gap:10px;align-items:center}.fph small{display:block;color:#6b7280}.fpt{white-space:pre-wrap;margin:10px 0;word-break:break-word}
+.fmed{display:grid;gap:4px;margin:8px 0}.fmed.n1{grid-template-columns:1fr}.fmed.n2,.fmed.n3,.fmed.n4{grid-template-columns:1fr 1fr}.fmed img{width:100%;max-height:260px;object-fit:cover;border-radius:12px;background:#eef}
+.fact{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.fact .btn.on{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
+.fkm{margin-top:8px;padding-top:8px;border-top:1px dashed #e5e7f6}.fk{display:flex;gap:8px;align-items:flex-start;padding:6px 0}.fk>div{flex:1;min-width:0;word-break:break-word}.fk small{color:#6b7280}
+
+/* v1.5.0 — panel ABJ per RW & penanda pembaruan */
+.abjl{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.abjr{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;font:inherit;font-size:13px;padding:4px 6px;border-radius:10px;text-align:left;cursor:pointer}
+.abjr:active{background:#eef0ff}.abjr>span{flex:none;width:44px;font-weight:600}.abjr>b{flex:none;width:52px;text-align:right}
+.abjr i{flex:1;height:12px;border-radius:8px;background:#e9e8ff;overflow:hidden;display:block}
+.abjr u{display:block;height:100%;border-radius:8px;text-decoration:none;transition:width .5s ease;background:#9ca3af}
+.abjr u.ok{background:#16a34a}.abjr u.wr{background:#f59e0b}.abjr u.no{background:#dc2626}
+.lv{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0;background:#eef0ff;color:#4338ca;border-radius:14px;padding:6px 12px;min-height:36px;font:inherit;font-size:12px;cursor:pointer}
+.lvd{width:8px;height:8px;border-radius:50%;background:#16a34a;animation:lvp 2s infinite}
+@keyframes lvp{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.lvd{animation:none}.abjr u{transition:none}}

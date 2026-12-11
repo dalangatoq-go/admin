@@ -1,12 +1,13 @@
 /* Konfigurasi aplikasi. Ubah di sini saja saat pindah lingkungan (dev/staging/produksi). */
 window.APP_CONFIG = {
   APP_NAME: 'UMANTIK Warakas',
-  VERSION: '1.3.5',
+  VERSION: '1.5.0',
   // Backend = Supabase Edge Function `api` (proyek "jumantik 2027").
   // Path /v1/... dipetakan di dalam fungsi; jangan ubah akhiran '/api/v1'.
   API_BASE: 'https://wkldfxdehvqkxoyvwuzp.supabase.co/functions/v1/api/v1',
   // Fungsi tambahan: ambang peringatan & pembuatan pengguna (hanya Administrator).
   EXT_BASE: 'https://wkldfxdehvqkxoyvwuzp.supabase.co/functions/v1/admin-ext',
+  ADMIN_EXTRA_BASE: 'https://wkldfxdehvqkxoyvwuzp.supabase.co/functions/v1/admin-extra/v1',
   TIMEOUT_MS: 15000,
   ASSET_PATH: 'assets/',
 

@@ -7,7 +7,11 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*"; // isi dengan alamat PWA saat produksi
+// ALLOWED_ORIGIN: satu atau beberapa alamat PWA dipisah koma, mis. "https://admin.example.com".
+// Bila kosong, jatuh ke "*" (hanya untuk pengembangan) dan dicatat peringatan di log.
+const ORIGINS = (Deno.env.get("ALLOWED_ORIGIN") ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+if (!ORIGINS.length) console.warn("ALLOWED_ORIGIN belum diisi: CORS terbuka untuk semua asal. Wajib diisi di produksi.");
+const corsOrigin = (o: string | null) => !ORIGINS.length ? "*" : ORIGINS.includes(o ?? "") ? (o as string) : ORIGINS[0];
 
 const clientOpts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const svc = createClient(SUPABASE_URL, SERVICE_KEY, clientOpts);
@@ -15,11 +19,11 @@ const authClient = () => createClient(SUPABASE_URL, ANON_KEY, clientOpts);
 
 const PUSAT = ["admin"];
 const CORS: Record<string, string> = {
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
+  "X-Content-Type-Options": "nosniff",
 };
 
 class HttpError extends Error {
@@ -693,7 +697,7 @@ async function route(req: Request): Promise<Response> {
   return await found.h(ctx, found.params, url.searchParams, await readBody(req, besar ? 900_000 : 20_000));
 }
 
-Deno.serve(async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return send(204);
   try {
     return await route(req);
@@ -702,4 +706,10 @@ Deno.serve(async (req: Request) => {
     console.error(e);
     return send(500, { message: "Terjadi kesalahan pada server." });
   }
+}
+
+Deno.serve(async (req: Request) => {
+  const res = await handle(req);
+  res.headers.set("Access-Control-Allow-Origin", corsOrigin(req.headers.get("Origin")));
+  return res;
 });

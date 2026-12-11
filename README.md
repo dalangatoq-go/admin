@@ -4,7 +4,7 @@ Repo lengkap: PWA mobile-first yang bisa dipasang (popup install), dibungkus jad
 (Trusted Web Activity) tanpa bilah alamat. Backend: Supabase proyek **jumantik 2027** (lihat `backend/`).
 
 ```
-web/        PWA (HTML/CSS/JS statis) — inilah yang di-deploy
+web/        PWA (HTML/CSS/JS statis) — inilah yang di-deploy (hanya aset; tanpa SQL/dokumen)
   manifest.webmanifest  sw.js  offline.html
   assets/js/pwa.js      popup pasang aplikasi, banner offline, notifikasi versi baru
   assets/css/pwa.css    gaya popup
@@ -20,7 +20,7 @@ backend/    kontrak API & catatan Supabase
 ## 1. Deploy PWA (Vercel)
 1. Import repo ini ke Vercel. Tidak perlu build; `vercel.json` sudah mengarahkan output ke `web/`.
 2. Catat domainnya, mis. `admin-jumantik2027.vercel.app`.
-3. Supabase → Edge Functions → Secrets: isi `ALLOWED_ORIGIN` = `https://<domain-anda>` (default `*` terlalu longgar untuk produksi).
+3. Supabase → Edge Functions → Secrets: isi `ALLOWED_ORIGIN` = `https://<domain-anda>` (boleh beberapa, pisah koma). **Wajib di produksi**: bila kosong CORS terbuka untuk semua asal dan log fungsi mencatat peringatan.
 4. Supabase → Auth → URL Configuration: isi Site URL / Redirect URL dengan domain yang sama.
 
 ## 2. Popup install
@@ -72,3 +72,29 @@ Naikkan `VERSION_CODE` di `gradle.properties` untuk setiap rilis Play Store.
 - Nomor versi diselaraskan: `config.js`, `sw.js`, layar Tentang (sebelumnya zip 1.3.3 tetapi aplikasi masih menampilkan 1.3.2).
 - Ditambahkan `.gitignore` di akar repo agar keystore (`*.jks`, `*.keystore`) tidak ikut ter-commit.
 
+
+### v1.3.7 — data lapangan terstruktur
+- **Laporan Pemantauan**: laporan lapangan dikelompokkan per RW dengan ringkasan (rumah diperiksa, positif jentik, ABJ, demam, kader melapor). Tiap rumah bisa dibuka: wadah diperiksa, tempat jentik ditemukan, tindakan, penerapan 3M, catatan, jumlah foto, durasi, dan tautan lokasi. Kendala dan dugaan kasus tampil sebagai teks, tidak lagi JSON mentah.
+- **Beranda**: banner status mengikuti data server (normal / perlu perhatian / darurat, jumlah peringatan aktif, RW terpantau). Sebelumnya selalu bertuliskan "Sistem Berjalan Normal".
+- Backend: `adm_laporan_terpadu` menambah kunci rincian pemeriksaan (lihat `backend/adm_laporan_terpadu_detail.sql`).
+
+### v1.3.8 — Beranda komunitas (feed lintas role)
+- Beranda kini memuat feed yang sama dengan kader dan koordinator: admin dapat memposting (teks + hingga 4 foto), menyukai, berkomentar, dan menghapus postingan atau komentar. Postingan admin terlihat semua role dan memicu notifikasi push ke seluruh kader & koordinator (ada konfirmasi sebelum kirim).
+- Backend: Edge Function `admin-extra` v6 (POST/GET `/v1/feed`, `/v1/feed/:id/reaction`, `/v1/feed/:id/comments`, DELETE `/v1/feed/comments/:id`; foto lewat signed URL) dan RPC `adm_feed_list` (menambah `reaksi`, `komentar`, `liked`, `author_role`, `author_foto`). Menu Moderasi Sosial tetap untuk menindak laporan.
+
+### v1.4.0 — kesiapan produksi
+- **Keamanan HTTP**: HSTS, Permissions-Policy, COOP/CORP, `X-Robots-Tag`, `upgrade-insecure-requests` di CSP; `robots.txt` + `noindex` (aplikasi admin tidak untuk diindeks). Strategi cache dipisah: JS/CSS/HTML `no-cache`, gambar & ikon cache 1 hari.
+- **Dibersihkan dari folder publik**: `assets/css/feed_media_admin_moderation_delete.sql` (berkas SQL yang ikut terpublikasi), salinan usang `assets/js/sw.js`, dan `.gitkeep`. SQL tetap ada di `backend/`.
+- **Ketahanan**: `guard.js` mencatat error tak tertangkap dan menampilkan layar pemulihan bila aplikasi gagal tampil dalam 20 detik (bukan layar berputar selamanya).
+- **Backend**: `ALLOWED_ORIGIN` mendukung beberapa asal (daftar putih; asal tidak dikenal tidak dipantulkan), header `X-Content-Type-Options: nosniff`, CORS dihitung per permintaan.
+- **Android**: `usesCleartextTraffic=false`; `VERSION_CODE` naik otomatis dari nomor run GitHub Actions; `VERSION_NAME` diselaraskan.
+- **CI/rilis**: `scripts/check.sh` (sintaks JS, JSON, kesamaan versi, kelengkapan shell service worker, ikon manifest, berkas terlarang & rahasia di `web/`, tanpa skrip inline) dijalankan di workflow `CI` dan sebelum build Android; workflow build kini punya `permissions` minimal, `concurrency`, batas waktu, dan peringatan bila SHA-256 keystore tidak ada di `assetlinks.json`.
+- `.gitignore` diperluas (`.env*`, `*.p12`, `*.pem`, `.vercel/`).
+
+### v1.5.0 — Beranda interaktif & terintegrasi
+- **Panel ABJ per RW di Beranda**: batang berwarna menurut target ABJ (hijau ≥ target, kuning 90%–target, merah < 90%), dengan pilihan periode Hari ini / Minggu ini / Bulan ini. Ganti periode hanya memuat ulang panel (halaman tidak berkedip). Ketuk satu RW langsung membuka tab **Laporan** terfilter ke RW tersebut. Memakai endpoint `/rekap` yang sudah ada, tanpa perubahan backend.
+- **Penanda pembaruan hidup**: chip "Diperbarui … menit lalu" dengan titik hijau; diperbarui otomatis tiap polling dan bisa diketuk untuk menyegarkan data.
+- Baris panel bisa difokus keyboard, punya label pembaca layar, mengikuti `prefers-reduced-motion`.
+
+## Daftar periksa produksi
+Lihat `PRODUKSI.md`.

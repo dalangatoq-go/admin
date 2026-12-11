@@ -1,6 +1,18 @@
+# Android / Gradle
 .gradle/
 build/
 app/build/
 local.properties
+# Rahasia penandatanganan — jangan pernah di-commit
 *.jks
 *.keystore
+*.p12
+*.pem
+signing.keystore
+# Lingkungan & sistem
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db
+.vercel/

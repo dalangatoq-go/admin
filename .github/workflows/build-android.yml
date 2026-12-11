@@ -4,11 +4,25 @@ on:
   push:
     tags: ['v*']
 
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Kode versi naik otomatis tiap build (Play Store menolak versionCode yang sama/lebih kecil).
+  VERSION_CODE_OVERRIDE: ${{ github.run_number }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Periksa proyek (sintaks, versi, berkas shell SW)
+        run: bash scripts/check.sh
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v3
@@ -33,22 +47,31 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle -p android assembleRelease bundleRelease
+        run: gradle -p android assembleRelease bundleRelease -PVERSION_CODE="$VERSION_CODE_OVERRIDE"
 
       - name: Build debug (uji coba)
         if: env.SIGNED != 'true'
-        run: gradle -p android assembleDebug
+        run: gradle -p android assembleDebug -PVERSION_CODE="$VERSION_CODE_OVERRIDE"
 
       - name: Cetak SHA-256 kunci penanda tangan
         if: env.SIGNED == 'true'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | grep "SHA256:"
+        run: |
+          FP=$(keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | grep "SHA256:" | sed 's/.*SHA256: //')
+          echo "SHA-256: $FP"
+          if grep -q "$FP" web/.well-known/assetlinks.json; then
+            echo "assetlinks.json cocok dengan keystore."
+          else
+            echo "::warning::SHA-256 keystore tidak ada di web/.well-known/assetlinks.json. Bila memakai Play App Signing, tambahkan sidik jari App signing key; bila tidak, aplikasi akan menampilkan bilah alamat Chrome."
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: umantik-admin-android
+          retention-days: 30
+          if-no-files-found: error
           path: |
             android/app/build/outputs/apk/**/*.apk
             android/app/build/outputs/bundle/**/*.aab

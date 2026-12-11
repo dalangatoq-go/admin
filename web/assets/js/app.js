@@ -167,7 +167,7 @@
   }, true);
 
   /* ===== STATE ===== */
-  const S = { page: 'login', arg: null, st: [], user: null, q: '', f: '', rw: '', ko: '', sort: '', asc: 1, tab: 'mingguan', ps: 'hari_ini', tanggal: isoToday(), hari: '30', seg: 'kader', uji: false };
+  const S = { page: 'login', arg: null, st: [], user: null, q: '', f: '', rw: '', ko: '', sort: '', asc: 1, tab: 'mingguan', ps: 'hari_ini', tanggal: isoToday(), hari: '30', seg: 'kader', uji: false, hp: 'hari_ini' };
   let D = null;                 // data halaman aktif
   let B = { pesan: 0, notif: null, terbaru: null };   // badge navigasi
   let seq = 0;                  // penjaga respons usang
@@ -200,7 +200,8 @@
       (gr ? '<div class="gr">Selamat Datang,<b data-me="nama">' + esc(S.user ? S.user.nama : '') + '</b>Pantau • Kelola • Tingkatkan</div>' : '') +
       (title ? '<div class="bk"><button data-act="back" aria-label="Kembali">' + ic('back') + '</button>' + esc(title) + '</div>' : '') + '</div>';
   };
-  const TABOF = { home: 'home', koor: 'home', kegiatan: 'home', notif: 'home', rw: 'laporan', pantau: 'laporan', rekap: 'laporan', pesan: 'pesan', chat: 'pesan', kinerja: 'kinerja', bantuan: 'bantuan', profil: 'profil', set: 'profil', tentang: 'profil' };
+  const TABOF = { home: 'home', koor: 'home', kegiatan: 'home', notif: 'home', sosial: 'home', rw: 'laporan', pantau: 'laporan', rekap: 'laporan', pesan: 'pesan', chat: 'pesan', kinerja: 'kinerja', bantuan: 'bantuan', profil: 'profil', set: 'profil', tentang: 'profil' };
+  /* Moderasi sosial diletakkan sebagai pintasan di Beranda agar tidak menduplikasi tab navigasi. */
   const NAV = [['home', 'Beranda', 'home'], ['rw', 'Laporan', 'bars'], ['pesan', 'Pesan', 'chat'], ['kinerja', 'Kinerja', 'trend'], ['profil', 'Profil', 'user']];
   function navHtml() {
     let on = TABOF[S.page] || 'home';
@@ -395,6 +396,7 @@
     setInterval(function () {
       if (document.hidden || !S.user || S.page === 'login' || navigator.onLine === false) return;
       tickN++;
+      const lv = $('#lv'); if (lv) lv.textContent = 'Diperbarui ' + relWaktu(homeTs);
       refreshBadges(); pollChat();
       if (tickN % 3 === 0 && ['home', 'notif', 'pesan'].indexOf(S.page) > -1) muatSenyap();
       if (tickN % 8 === 0) syncUser(true);
@@ -506,6 +508,27 @@
     }
   };
 
+  /* ===== Panel ABJ per RW (Beranda interaktif): ketuk batang -> buka laporan RW tsb ===== */
+  const HPER = [['hari_ini', 'Hari ini'], ['minggu_ini', 'Minggu ini'], ['bulan_ini', 'Bulan ini']];
+  let homeTs = 0;
+  const relWaktu = function (t) {
+    if (!t) return 'belum dimuat';
+    const m = Math.floor((Date.now() - t) / 60000);
+    return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : Math.floor(m / 60) + ' jam lalu';
+  };
+  const abjPanel = function (L) {
+    const R = (L || []).map(function (r) {
+      const n = parseInt(String(r.kelompok).replace(/\D/g, ''), 10), d = +r.diperiksa || 0, p = +r.positif || 0;
+      return { rw: n, d: d, abj: d ? +((d - p) / d * 100).toFixed(1) : null };
+    }).filter(function (r) { return r.rw; }).sort(function (a, b) { return a.rw - b.rw; });
+    const rows = R.length ? R.map(function (r) {
+      const w = r.abj == null ? 0 : r.abj, k = r.abj == null ? 'nd' : w >= cfg.ABJ_TARGET ? 'ok' : w >= 90 ? 'wr' : 'no';
+      return '<button type="button" class="abjr" data-act="rwBuka" data-rw="' + r.rw + '" aria-label="RW ' + r.rw + ', ABJ ' + (r.abj == null ? 'belum ada data' : fm(r.abj) + ' persen') + '. Buka laporan"><span>RW ' + r.rw + '</span><i><u class="' + k + '" style="width:' + w + '%"></u></i><b>' + (r.abj == null ? '–' : fm(r.abj) + '%') + '</b></button>';
+    }).join('') : empty('Belum ada data laporan untuk periode ini');
+    return '<div class="tabs" role="group" aria-label="Periode">' + HPER.map(function (t) { return '<button type="button" class="' + (S.hp === t[0] ? 'on' : '') + '" data-act="homePer" data-v="' + t[0] + '" aria-pressed="' + (S.hp === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="abjl">' + rows + '</div><div class="hint">Target ABJ minimal ' + cfg.ABJ_TARGET + '%. Hijau memenuhi target, kuning 90–' + fm(cfg.ABJ_TARGET - 0.1) + '%, merah di bawah 90%. Ketuk baris untuk melihat rincian RW.</div>';
+  };
+
   /* --- Beranda --- */
   /* Beranda hanya memuat halaman yang tidak punya jalur lain. Jalur halaman lain:
      Pantau & Rekap -> tab Laporan (+ pintasan angka di atas) | Kinerja -> tab bawah (Administrator)
@@ -513,20 +536,71 @@
   const MENU = [
     ['koor', 'Daftar Koordinator Wilayah', 'Kelola data koordinator dan wilayah', 1],
     ['kegiatan', 'Jadwal Kegiatan & Alarm', 'Atur pengingat kegiatan untuk kader', 9],
-    ['notif', 'Notifikasi & Informasi', 'Peringatan sistem dan pemberitahuan', 5]
+    ['notif', 'Notifikasi & Informasi', 'Peringatan sistem dan pemberitahuan', 5],
+    ['sosial', 'Moderasi Sosial', 'Tinjau laporan dan kelola konten komunitas', 4, 'admin']
   ];
+  /* ===== Beranda komunitas: feed lintas role (kader, koordinator, admin) ===== */
+  const ROLE_LBL = { admin: 'Admin', koordinator: 'Koordinator', kader: 'Kader' };
+  let FX = [];   // foto menunggu diposting (JPEG base64)
+  const waktuFeed = function (v) { return tgl(v) + ' · ' + jam(v); };
+  const feedItem = function (p) {
+    const med = (p.media || []).map(function (u) { return '<img src="' + esc(u) + '" alt="Foto postingan" loading="lazy">'; }).join(''), rl = ROLE_LBL[p.author_role] || '', id = esc(p.id);
+    return '<article class="fp"><div class="fph">' + avatar(p.author_foto, p.author) + '<div><b>' + esc(p.author || 'Pengguna') + '</b> ' + (rl ? '<span class="pill ' + (p.author_role === 'admin' ? 'pr' : 'nf') + '">' + rl + '</span>' : '') + '<small>' + esc(waktuFeed(p.created_at)) + '</small></div></div>' +
+      (p.content ? '<p class="fpt">' + esc(p.content) + '</p>' : '') + (med ? '<div class="fmed n' + Math.min(4, p.media.length) + '">' + med + '</div>' : '') +
+      '<div class="fact"><button class="btn o s' + (p.liked ? ' on' : '') + '" data-act="feedLike" data-id="' + id + '" aria-pressed="' + (p.liked ? 'true' : 'false') + '">' + (p.liked ? '♥' : '♡') + ' Suka <span>' + (p.reaksi || 0) + '</span></button>' +
+      '<button class="btn o s" data-act="feedKom" data-id="' + id + '">Komentar <span data-kc="' + id + '">' + (p.komentar || 0) + '</span></button>' +
+      (+p.reports ? '<span class="pill wr" data-act="go" data-p="sosial">' + p.reports + ' laporan</span>' : '') +
+      '<button class="btn r s" style="margin-left:auto" data-act="feedDelete" data-id="' + id + '" aria-label="Hapus postingan">' + ic('trash', 14) + '</button></div><div class="fkm" id="km_' + id + '" hidden></div></article>';
+  };
+  const feedList = function (L) { return (L || []).length ? L.map(feedItem).join('') : empty('Belum ada postingan. Jadilah yang pertama.'); };
+  const feedSection = function (L) {
+    FX = [];
+    return '<div class="c"><b>Beranda Komunitas</b><div class="hint" style="margin:4px 0 8px">Terlihat oleh semua kader dan koordinator. Mereka akan menerima notifikasi.</div>' +
+      '<textarea id="fx" maxlength="2000" rows="3" placeholder="Tulis pengumuman atau kabar untuk semua…" aria-label="Tulis postingan"></textarea><div class="fxp" id="fxp"></div>' +
+      '<div class="fl"><button class="btn o s" data-act="fxFoto">' + ic('plus', 14) + ' Foto</button><input id="fxf" type="file" accept="image/*" multiple hidden data-ch="fxFile"><button class="btn s" style="margin-left:auto" data-act="fxKirim">Posting</button></div><div class="er" id="fxe" role="alert"></div></div><div id="fd">' + feedList(L) + '</div>';
+  };
+  function fxGambar() {
+    const e = $('#fxp'); if (!e) return;
+    e.innerHTML = FX.map(function (b, i) { return '<span class="fxt"><img src="data:image/jpeg;base64,' + b + '" alt="Foto terlampir"><button type="button" data-act="fxHapusFoto" data-i="' + i + '" aria-label="Hapus foto">×</button></span>'; }).join('');
+  }
+  async function feedMuat() { const L = await api.get('/feed'); if (D) D.feed = L; const e = $('#fd'); if (e) e.innerHTML = feedList(L); }
+  async function komMuat(id) {
+    const box = $('#km_' + id); if (!box) return;
+    try {
+      const L = await api.get('/feed/' + encodeURIComponent(id) + '/comments');
+      box.innerHTML = (L.length ? L.map(function (c) { return '<div class="fk">' + avatar(c.author_foto, c.author) + '<div><b>' + esc(c.author) + '</b> <small>' + esc(waktuFeed(c.created_at)) + '</small><div>' + esc(c.content) + '</div></div><button class="btn r s" data-act="komHapus" data-id="' + esc(c.id) + '" data-post="' + esc(id) + '" aria-label="Hapus komentar">' + ic('trash', 12) + '</button></div>'; }).join('') : '<div class="hint">Belum ada komentar.</div>') +
+        '<div class="fl"><input id="ki_' + esc(id) + '" placeholder="Tulis komentar" maxlength="1000" style="flex:1 1 70%" aria-label="Tulis komentar"><button class="btn s" data-act="komKirim" data-id="' + esc(id) + '">Kirim</button></div>';
+    } catch (e) { box.innerHTML = '<div class="er">' + esc(errMsg(e)) + '</div>'; }
+  }
+  // Foto feed: tetap proporsional, sisi terpanjang 1280 px, JPEG 80%.
+  async function fotoFeed(file) {
+    let bmp = null;
+    const opsi = [{ imageOrientation: 'from-image', resizeWidth: 1280, resizeQuality: 'medium' }, { resizeWidth: 1280 }, {}];
+    for (let k = 0; k < opsi.length && !bmp; k++) { try { bmp = await createImageBitmap(file, opsi[k]); } catch (e) { bmp = null; } }
+    if (!bmp) throw new Error('Foto tidak dapat dibuka. Pilih foto JPG/PNG lain.');
+    const sk = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * sk), h = Math.round(bmp.height * sk);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.8); });
+    if (!blob) throw new Error('Foto tidak dapat diproses.');
+    return await new Promise(function (ok, no) { const r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.onerror = function () { no(new Error('Foto tidak dapat diproses.')); }; r.readAsDataURL(blob); });
+  }
+
   PG.home = {
     title: 'Beranda',
-    load: function () { return api.get('/dashboard'); },
+    load: async function () { const r = await Promise.all([api.get('/dashboard'), api.get('/feed').catch(function () { return []; }), api.get('/rekap', { kelompok: 'rw', periode: S.hp }).catch(function () { return { items: [] }; })]); r[0].feed = r[1]; r[0].abj = (r[2] && r[2].items) || []; homeTs = Date.now(); return r[0]; },
     view: function (d) {
       const un = d.notifikasi_belum_dibaca || 0;
       return hd('', 1) +
         '<div class="c st"><div data-act="go" data-p="pantau" aria-label="Total kader, buka pemantauan laporan">Total Kader<b>' + (d.total_kader || 0) + '</b><small>Orang</small></div><div data-act="tab" data-p="rw" aria-label="Total RW, buka laporan per RW">Total RW<b>' + (d.total_rw || 0) + '</b><small style="color:#16a34a">RW</small></div><div data-act="go" data-p="pantau" aria-label="Laporan hari ini, buka pemantauan laporan">Laporan Hari Ini<b>' + (d.laporan_hari_ini || 0) + '</b><small>Data</small></div></div>' +
-        '<div class="g2">' + MENU.map(function (m) {
+        '<div class="g2">' + MENU.filter(function (m) { return !m[4] || (m[4] === 'admin' && isAdmin()); }).map(function (m) {
           return '<div class="mc" data-act="go" data-p="' + m[0] + '"><img src="' + IMG('m' + m[3] + '.jpg') + '" alt=""><div><b>' + m[1] + '</b>' + m[2] + '</div><i>' + ic('chev', 12) + '</i>' +
             (m[0] === 'notif' && un ? '<span class="bd" style="left:30px;top:6px">' + un + '</span>' : '') + '</div>';
         }).join('') + '</div>' +
-        '<div class="ban"><span style="color:#16a34a">' + ic('ok', 40) + '</span><div><b>Sistem Berjalan Normal</b><br><i style="color:#2740d8;font-size:12px">Terakhir diperbarui: ' + esc(tgl(d.diperbarui)) + '</i></div><img src="' + IMG('mos.jpg') + '" alt=""></div>';
+        (function () {
+          const dr = d.darurat_aktif || 0, pr = d.perhatian_aktif || 0, w = dr ? ['#b91c1c', 'Ada Peringatan Darurat', dr + ' darurat aktif' + (pr ? ', ' + pr + ' perlu perhatian' : '')] : pr ? ['#b45309', 'Perlu Perhatian', pr + ' peringatan aktif belum selesai'] : ['#16a34a', 'Sistem Berjalan Normal', 'Tidak ada peringatan aktif'];
+          return '<div class="ban" data-act="go" data-p="notif" style="cursor:pointer"><span style="color:' + w[0] + '">' + ic('ok', 40) + '</span><div><b style="color:' + w[0] + '">' + w[1] + '</b><br><small>' + w[2] + '</small><br><small>RW terpantau: ' + (d.rw_terpantau || 0) + ' dari ' + (d.total_rw || 0) + '</small><br><i style="color:#2740d8;font-size:12px">Terakhir diperbarui: ' + esc(tgl(d.diperbarui)) + '</i></div><img src="' + IMG('mos.jpg') + '" alt=""></div>';
+        })() + '<div class="c"><div style="display:flex;align-items:center;gap:8px"><b>ABJ per RW</b><button type="button" class="lv" data-act="muatUlang" aria-label="Segarkan data"><span class="lvd"></span><span id="lv">Diperbarui ' + relWaktu(homeTs) + '</span></button></div><div id="abj">' + abjPanel(d.abj) + '</div></div>' + feedSection(d.feed);
     }
   };
 
@@ -633,10 +707,47 @@
     return '<div>Kader<b>' + K + '</b></div><div style="background:#dcfce7">Laporan Masuk<b>' + M + '</b></div><div style="background:#fee2e2">Belum Masuk<b>' + Math.max(0, K - M) + '</b></div>';
   };
   const lapQuery = function () { return { tanggal: S.tanggal, rw: S.rw, koordinator_id: S.ko, q: S.q }; };
+  /* Laporan lapangan terstruktur: ringkasan, dikelompokkan per RW, rincian tiap rumah bisa dibuka. */
+  const jam = function (v) { return v ? new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''; };
+  const daftar = function (a) { return Array.isArray(a) && a.length ? a.map(esc).join(', ') : ''; };
+  const baris = function (k, v) { return v ? '<div class="od"><span>' + k + '</span><b>' + v + '</b></div>' : ''; };
+  const kartuRumah = function (x) {
+    const d = x.data || {}, pos = !!d.positif;
+    const peta = d.lat != null && d.lng != null ? '<a href="https://www.google.com/maps?q=' + esc(d.lat) + ',' + esc(d.lng) + '" target="_blank" rel="noopener">Buka lokasi</a>' : '';
+    return '<details class="op"><summary><div><b>' + esc(d.nama || 'Rumah') + '</b><small>' + esc(d.alamat || 'Alamat tidak tersedia') + ' · RT ' + esc(x.rt) + ' · ' + esc(x.kader) + (d.jam ? ' · ' + jam(d.jam) : '') + '</small></div>' +
+      '<span class="pill ' + (pos ? 'no' : 'ok') + '">' + (pos ? 'Jentik ' + (d.jentik || 0) : 'Bebas jentik') + '</span>' + (d.demam ? '<span class="pill wr">Demam</span>' : '') + '</summary><div class="opd">' +
+      baris('Wadah diperiksa (' + (d.total || 0) + ')', daftar(d.cek)) + baris('Jentik ditemukan di', daftar(d.tmp)) + baris('Tindakan', daftar(d.aksi)) +
+      baris('Penerapan 3M', d.m3 == null ? '' : (d.m3 ? 'Sudah' : 'Belum')) + baris('Catatan', esc(d.ket || '')) +
+      baris('Foto bukti', d.foto_n ? d.foto_n + ' foto' : '') + baris('Durasi', d.durasi ? Math.max(1, Math.round(d.durasi / 60)) + ' menit' : '') + baris('Lokasi', peta) + '</div></details>';
+  };
+  const HUMAN = { jml: 'Jumlah', rmh: 'Rumah', hari: 'Lama (hari)', faskes: 'Ke faskes', bahaya: 'Tanda bahaya', jenis: 'Jenis' };
+  const kartuLain = function (x) {
+    const d = x.data || {}, J = { kendala: 'Kendala lapangan', kasus: 'Dugaan kasus demam', laporan_harian: 'Laporan harian tatanan' };
+    let isi;
+    if (x.jenis === 'laporan_harian') isi = esc(TAT[(d.tatanan_id || 1) - 1] || ('Tatanan ' + d.tatanan_id)) + ': ' + (d.dikunjungi || 0) + ' dikunjungi, ' + (d.ada_jentik || 0) + ' ada jentik';
+    else isi = Object.keys(d).filter(function (k) { return k !== 'jam'; }).map(function (k) { const v = Array.isArray(d[k]) ? d[k].join(', ') : d[k]; return '<b>' + esc(HUMAN[k] || k) + ':</b> ' + esc(v); }).join('<br>') || 'Tanpa rincian';
+    return '<div class="row"><div><b>' + (J[x.jenis] || esc(x.jenis)) + '</b><small>' + esc(x.kader) + ' · RW ' + esc(x.rw) + ' · RT ' + esc(x.rt) + (d.jam ? ' · ' + jam(d.jam) : '') + '</small><small style="color:#111827">' + isi + '</small></div></div>';
+  };
+  const operationalRows = function (o) {
+    const items = (o && o.items) || [];
+    if (!items.length) return empty('Belum ada laporan lapangan pada tanggal ini');
+    const rumah = items.filter(function (x) { return x.jenis === 'pemeriksaan'; }), lain = items.filter(function (x) { return x.jenis !== 'pemeriksaan'; });
+    const pos = rumah.filter(function (x) { return (x.data || {}).positif; }).length, dem = rumah.filter(function (x) { return (x.data || {}).demam; }).length;
+    const kader = {}; items.forEach(function (x) { kader[x.kader_id] = 1; });
+    const ring = '<div class="sm" style="margin:0 0 10px"><div>Rumah diperiksa<b>' + rumah.length + '</b></div><div style="background:#fee2e2">Positif jentik<b>' + pos + '</b></div><div style="background:#dcfce7">Kader melapor<b>' + Object.keys(kader).length + '</b></div></div>' +
+      '<div class="fl" style="margin:0 0 6px"><span class="pill ' + (dem ? 'wr' : 'ok') + '">' + dem + ' rumah ada demam</span><span class="pill nf">' + lain.length + ' laporan lain</span><span class="pill nf">ABJ ' + (rumah.length ? fm(((rumah.length - pos) / rumah.length * 100).toFixed(1)) : '0') + '%</span></div>';
+    const per = {}; rumah.forEach(function (x) { (per[x.rw] = per[x.rw] || []).push(x); });
+    const grup = Object.keys(per).sort(function (a, b) { return a - b; }).map(function (rw) {
+      const L = per[rw], p = L.filter(function (x) { return (x.data || {}).positif; }).length;
+      return '<div class="opg"><b>RW ' + esc(rw) + '</b><small>' + L.length + ' rumah · ' + p + ' positif</small></div>' + L.map(kartuRumah).join('');
+    }).join('');
+    return '<div style="padding:10px 12px">' + ring + grup + (lain.length ? '<div class="opg"><b>Laporan lain</b><small>' + lain.length + ' data</small></div>' + lain.map(kartuLain).join('') : '') + '</div>';
+  };
   PG.pantau = {
     title: 'Pusat Pemantauan Data Laporan',
     load: async function () {
-      const r = await Promise.all([api.get('/laporan', lapQuery()), api.get('/koordinator')]);
+      const r = await Promise.all([api.get('/laporan', lapQuery()), api.get('/koordinator'), api.get('/laporan-operasional', { tanggal: S.tanggal })]);
+      r[0].operasional = r[2];
       return { lap: r[0], ko: r[1] };
     },
     view: function (d) {
@@ -645,13 +756,14 @@
       return hd(PG.pantau.title) + '<div class="fl"><input type="date" value="' + esc(S.tanggal) + '" max="' + isoToday() + '" data-ch="lapTgl"><select data-ch="lapRw"><option value="">Semua RW</option>' + rwOpt + '</select>' +
         '<select data-ch="lapKo"><option value="">Semua koordinator</option>' + (d.ko || []).map(function (k) { return '<option value="' + k.id + '" ' + (String(S.ko) === String(k.id) ? 'selected' : '') + '>' + esc(k.nama || ('Belum aktivasi (RW ' + k.rw_dari + '-' + k.rw_sampai + ')')) + '</option>'; }).join('') + '</select>' +
         '<input placeholder="Cari kader" value="' + esc(S.q) + '" data-in="lapQ"></div><div class="sm" id="sm">' + lapSummary() + '</div>' +
-        '<div class="c" style="padding:0"><div class="th"><span>Laporan Pemantauan Jentik</span>' + '<button class="btn s" style="background:#fff;color:#4338ca" data-act="expLap">' + ic('dl', 14) + ' Unduh</button>' + '</div><div id="pt">' + lapTable() + '</div></div>';
+        '<div class="c" style="padding:0"><div class="th"><span>Laporan Pemantauan Jentik</span>' + '<button class="btn s" style="background:#fff;color:#4338ca" data-act="expLap">' + ic('dl', 14) + ' Unduh</button>' + '</div><div id="pt">' + lapTable() + '</div></div>' + '<div class="c" style="padding:0;margin-top:12px"><div class="th"><span>Laporan Operasional Lapangan · ' + esc((d.lap.operasional||{}).total||0) + ' data</span></div><div id="opRows">' + operationalRows(d.lap.operasional) + '</div></div>';
     }
   };
   async function reloadLap() {
     try {
-      D.lap = await api.get('/laporan', lapQuery());
-      const a = $('#sm'), b = $('#pt'); if (a) a.innerHTML = lapSummary(); if (b) b.innerHTML = lapTable();
+      const [lap, operasional] = await Promise.all([api.get('/laporan', lapQuery()), api.get('/laporan-operasional', { tanggal: S.tanggal })]);
+      D.lap = lap; D.lap.operasional = operasional;
+      const a = $('#sm'), b = $('#pt'), op=$('#opRows'); if (a) a.innerHTML = lapSummary(); if (b) b.innerHTML = lapTable(); if(op) op.innerHTML=operationalRows(D.lap.operasional);
     } catch (e) { toast(errMsg(e), 'err'); }
   }
   const lapItem = function (kid) { return ((D && D.lap && D.lap.items) || []).find(function (i) { return String(i.kader_id) === String(kid); }); };
@@ -794,6 +906,24 @@
     }
   };
 
+  /* --- Beranda sosial & moderasi konten --- */
+  PG.sosial = {
+    title: 'Beranda Sosial',
+    load: function () { return api.get('/feed'); },
+    view: function (L) {
+      return hd(PG.sosial.title) + '<div class="c">' + (L.length ? L.map(function(p){
+        const reports=Number(p.reports||0),status=p.report_status||'Belum ada laporan';
+        const items=Array.isArray(p.report_items)?p.report_items:[];
+        const reportHtml=items.length?'<div style="margin-top:8px">'+items.map(function(r){
+          const st=String(r.status||'pending');
+          const reason=[r.reason,r.details].filter(Boolean).join(' · ');
+          return '<div class="fl" style="align-items:flex-start;margin:6px 0;padding:8px;background:var(--bg2,rgba(127,127,127,.08));border-radius:10px"><div style="flex:1;min-width:0"><b>'+esc(r.reason||'Laporan')+'</b>'+(r.details?'<small style="display:block">'+esc(r.details)+'</small>':'')+'<small>Status: '+esc(st)+' · '+esc(tgl(r.created_at))+'</small></div><div class="fl"><button class="btn o s" data-act="feedModerate" data-id="'+esc(r.id)+'" data-status="reviewed" '+(st==='reviewed'?'disabled':'')+'>Tinjau</button><button class="btn r s" data-act="feedModerate" data-id="'+esc(r.id)+'" data-status="actioned" '+(st==='actioned'?'disabled':'')+'>Tindak</button><button class="btn s" data-act="feedModerate" data-id="'+esc(r.id)+'" data-status="dismissed" '+(st==='dismissed'?'disabled':'')+'>Abaikan</button></div></div>';
+        }).join('')+'</div>':(reports?'<small style="display:block;margin-top:6px">Rincian laporan belum tersedia.</small>':'');
+        return '<article class="c" style="margin:10px 0"><b>'+esc(p.author||'Pengguna')+'</b><small>Wilayah #'+esc(p.team_id)+' · '+esc(tgl(p.created_at))+'</small><p style="white-space:pre-wrap;margin:8px 0">'+esc(p.content||'')+'</p><div class="fl"><span class="pill '+(reports?'wr':'ok')+'">'+reports+' laporan · '+esc(status)+'</span><button class="btn r s" data-act="feedDelete" data-id="'+esc(p.id)+'">Hapus postingan</button></div>'+reportHtml+'</article>';
+      }).join('') : empty('Belum ada postingan sosial.')) + '</div>';
+    }
+  };
+
   /* --- Pesan --- */
   PG.pesan = {
     title: 'Pesan',
@@ -919,6 +1049,43 @@
     back: kembali,
     tab: function (d) { tab(d.p); },
     reload: function () { draw(); },
+    async feedModerate(d,el) { el.disabled=true; try { await api.patch('/feed/'+encodeURIComponent(d.id)+'/report',{status:d.status}); toast('Status laporan konten diperbarui'); draw(); } catch(e) { toast(errMsg(e),'err'); } finally { el.disabled=false; } },
+    async feedDelete(d,el) { if(!confirm('Hapus postingan ini beserta komentar dan laporan terkait?')) return; el.disabled=true; try { await api.del('/feed/'+encodeURIComponent(d.id)); toast('Postingan dihapus'); draw(); } catch(e) { toast(errMsg(e),'err'); } finally { el.disabled=false; } },
+    fxFoto: function () { const f = $('#fxf'); if (f) f.click(); },
+    fxHapusFoto: function (d) { FX.splice(+d.i, 1); fxGambar(); },
+    async fxKirim(d, btn) {
+      const t = val('fx').trim(), e = $('#fxe'); if (e) e.textContent = '';
+      if (!t && !FX.length) { if (e) e.textContent = 'Tulis sesuatu atau lampirkan foto.'; return; }
+      if (!confirm('Kirim postingan ini? Semua kader dan koordinator akan menerima notifikasi.')) return;
+      busy(btn, 1);
+      try { await api.post('/feed', { content: t, fotos: FX }, { timeout: 60000 }); FX = []; const x = $('#fx'); if (x) x.value = ''; fxGambar(); toast('Postingan dikirim', 'ok'); await feedMuat(); }
+      catch (x) { if (e) e.textContent = errMsg(x); toast(errMsg(x), 'err'); }
+      finally { busy(btn, 0); }
+    },
+    async feedLike(d, el) {
+      busy(el, 1);
+      try {
+        const r = await api.post('/feed/' + encodeURIComponent(d.id) + '/reaction');
+        const p = ((D && D.feed) || []).find(function (x) { return String(x.id) === String(d.id); }); if (p) { p.liked = r.liked; p.reaksi = r.reaksi; }
+        el.innerHTML = (r.liked ? '♥' : '♡') + ' Suka <span>' + r.reaksi + '</span>'; el.classList.toggle('on', !!r.liked); el.setAttribute('aria-pressed', r.liked ? 'true' : 'false');
+      } catch (e) { toast(errMsg(e), 'err'); } finally { busy(el, 0); }
+    },
+    async feedKom(d) {
+      const box = $('#km_' + d.id); if (!box) return;
+      if (!box.hidden) { box.hidden = true; return; }
+      box.hidden = false; box.innerHTML = '<div class="hint">Memuat…</div>'; await komMuat(d.id);
+    },
+    async komKirim(d, btn) {
+      const i = $('#ki_' + d.id), t = i ? i.value.trim() : ''; if (!t) return;
+      busy(btn, 1);
+      try { await api.post('/feed/' + encodeURIComponent(d.id) + '/comments', { content: t }); const c = document.querySelector('[data-kc="' + d.id + '"]'); if (c) c.textContent = (+c.textContent || 0) + 1; await komMuat(d.id); }
+      catch (e) { toast(errMsg(e), 'err'); } finally { busy(btn, 0); }
+    },
+    async komHapus(d) {
+      if (!confirm('Hapus komentar ini?')) return;
+      try { await api.del('/feed/comments/' + encodeURIComponent(d.id)); const c = document.querySelector('[data-kc="' + d.post + '"]'); if (c) c.textContent = Math.max(0, (+c.textContent || 0) - 1); await komMuat(d.post); }
+      catch (e) { toast(errMsg(e), 'err'); }
+    },
     togglePw: function (d, btn) {
       const p = $('#pw'); if (!p) return;
       const show = p.type === 'password', n = p.value.length;
@@ -1141,6 +1308,18 @@
 
     /* Rekap */
     rekapTab: function (d) { S.tab = d.v; draw(); },
+    async homePer(d) {
+      S.hp = d.v;
+      const e = $('#abj'); if (e) e.innerHTML = abjPanel(D && D.abj) + '';
+      try {
+        const r = await api.get('/rekap', { kelompok: 'rw', periode: S.hp });
+        if (S.page !== 'home' || S.hp !== d.v) return;
+        if (D) D.abj = (r && r.items) || [];
+        const a = $('#abj'); if (a) a.innerHTML = abjPanel(D && D.abj);
+      } catch (x) { toast(errMsg(x), 'err'); }
+    },
+    rwBuka: function (d) { tab('rw'); S.rw = d.rw; },
+    muatUlang: function () { segarkan(); },
     async expRekap() {
       if (!D) return;
       dlCSV('rekap-' + S.tab + '-' + S.ps + '.csv', [['Kelompok', 'Diperiksa', 'Jentik (+)', 'ABJ %']].concat(rekapRows(D.items)));
@@ -1332,6 +1511,17 @@
         S.user = Object.assign({}, S.user, hasil);
         simpanPosisi(); toast('Foto profil diperbarui'); draw();
       } catch (e) { el.value = ''; fe(errMsg(e)); toast(errMsg(e), 'err'); }
+    },
+    async fxFile(el) {
+      const e = $('#fxe'), blobs = []; if (e) e.textContent = '';
+      for (const f of Array.prototype.slice.call(el.files || [])) {
+        if (FX.length + blobs.length >= 4) { if (e) e.textContent = 'Maksimal 4 foto per postingan.'; break; }
+        if (f.type && !/^image\//.test(f.type)) continue;
+        try { blobs.push(new Blob([await f.arrayBuffer()], { type: f.type || 'image/jpeg' })); } catch (x) { /* berkas tidak terbaca */ }
+      }
+      el.value = '';
+      for (const b of blobs) { try { FX.push(await fotoFeed(b)); } catch (x) { if (e) e.textContent = errMsg(x); } }
+      fxGambar();
     },
     kegF: function (el) { S.f = el.value; const e = $('#lg'); if (e) e.innerHTML = kgList(D); },
     kegTingkat: function (el) { const a = $('#ga'); if (a) a.hidden = el.value !== 'alarm'; },

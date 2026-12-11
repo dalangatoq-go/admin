@@ -1,0 +1,3 @@
+-- v1.3.7: adm_laporan_terpadu kini ikut mengembalikan rincian pemeriksaan rumah
+-- (total, m3, ket, cek, tmp, aksi, foto_n, durasi, lat, lng, jam). Sudah diterapkan ke proyek jumantik 2027
+-- (migrasi adm_laporan_terpadu_detail_pemeriksaan). Perubahan hanya menambah kunci; kunci lama tetap.
