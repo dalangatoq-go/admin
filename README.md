@@ -81,3 +81,11 @@ Naikkan `VERSION_CODE` di `gradle.properties` untuk setiap rilis Play Store.
 ### v1.3.8 — Beranda komunitas (feed lintas role)
 - Beranda kini memuat feed yang sama dengan kader dan koordinator: admin dapat memposting (teks + hingga 4 foto), menyukai, berkomentar, dan menghapus postingan atau komentar. Postingan admin terlihat semua role dan memicu notifikasi push ke seluruh kader & koordinator (ada konfirmasi sebelum kirim).
 - Backend: Edge Function `admin-extra` v6 (POST/GET `/v1/feed`, `/v1/feed/:id/reaction`, `/v1/feed/:id/comments`, DELETE `/v1/feed/comments/:id`; foto lewat signed URL) dan RPC `adm_feed_list` (menambah `reaksi`, `komentar`, `liked`, `author_role`, `author_foto`). Menu Moderasi Sosial tetap untuk menindak laporan.
+
+### v1.4.0 — Control Center UI refresh
+- Struktur aplikasi administrasi dirapikan menjadi sidebar berkelompok pada desktop dan navigasi horizontal yang dapat digeser pada perangkat mobile.
+- Halaman operasional dipisahkan berdasarkan tujuan: Pemantauan, Pengelolaan, Komunikasi, Analisis, dan Sistem.
+- Header halaman diseragamkan dengan judul, konteks bagian, serta identitas akun aktif.
+- Kartu, filter, tab, tombol, dan tabel diberi sistem jarak, radius, dan kontras yang lebih konsisten.
+- **Beranda sengaja dikosongkan** sebagai ruang untuk halaman khusus pada tahap berikutnya; modul lain tetap dipertahankan.
+- Tidak mengubah kontrak API, skema database, atau fungsi Edge Function Supabase.
